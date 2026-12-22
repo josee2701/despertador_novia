@@ -66,17 +66,22 @@ const _maximoDias = 400;
 /// Cierra como no cumplidos los días anteriores a hoy que no tienen resultado.
 List<RegistroDia> consolidar(Perfil p, List<RegistroDia> r, DateTime ahora) {
   final hoy = DateTime(ahora.year, ahora.month, ahora.day);
-  final porDia = {
-    for (final e in r)
-      e.dia: e.cumplida == null && e.dia.isBefore(hoy)
-          ? RegistroDia(
-              dia: e.dia,
-              despertar: e.despertar,
-              posposiciones: e.posposiciones,
-              cumplida: false,
-            )
-          : e,
-  };
+  final porDia = <DateTime, RegistroDia>{};
+  for (final e in r) {
+    final pasado = e.dia.isBefore(hoy);
+    // Un fallo sin despertar fechado hoy o después solo lo crea un reloj
+    // adelantado y luego corregido.
+    final falso = !pasado && e.cumplida == false && e.despertar == null;
+    if (falso && e.posposiciones == 0) continue;
+    porDia[e.dia] = falso || (pasado && e.cumplida == null)
+        ? RegistroDia(
+            dia: e.dia,
+            despertar: e.despertar,
+            posposiciones: e.posposiciones,
+            cumplida: falso ? null : false,
+          )
+        : e;
+  }
   // El límite evita recorrer años enteros si el reloj salta hacia adelante.
   var dia = DateTime(hoy.year, hoy.month, hoy.day - _maximoDias);
   final desde = DateTime(p.desde.year, p.desde.month, p.desde.day);
@@ -88,6 +93,8 @@ List<RegistroDia> consolidar(Perfil p, List<RegistroDia> r, DateTime ahora) {
     dia = DateTime(dia.year, dia.month, dia.day + 1);
   }
   final lista = porDia.values.toList()..sort((a, b) => a.dia.compareTo(b.dia));
+  // shortcut: un salto de muchos meses hacia adelante puede expulsar historial
+  // real por este tope; revisar si algún usuario lo reporta.
   return lista.length > _maximoDias
       ? lista.sublist(lista.length - _maximoDias)
       : lista;

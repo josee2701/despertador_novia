@@ -213,6 +213,17 @@ void main() {
       expect(r.last.dia, DateTime(2026, 12, 14));
     });
 
+    test('un reloj adelantado y corregido no deja fallos falsos', () {
+      final hoy = DateTime(2026, 12, 21, 6, 0);
+      var r = anotarPosposicion(perfil, [], hoy);
+      r = consolidar(perfil, r, DateTime(2027, 1, 21, 6, 0));
+      r = consolidar(perfil, r, hoy);
+      r = anotarDespertar(perfil, r, hoy);
+      expect(r.last.dia, DateTime(2026, 12, 21));
+      expect(r.last.cumplida, isTrue);
+      expect(r.last.posposiciones, 1);
+    });
+
     test('racha ignora el pendiente de hoy', () {
       var r = anotarDespertar(perfil, [], DateTime(2026, 12, 14, 6, 0));
       r = anotarDespertar(perfil, r, DateTime(2026, 12, 15, 6, 0));
