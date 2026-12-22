@@ -17,9 +17,9 @@ class Perfil {
     required this.nombre,
     required this.metaHora,
     required this.metaMinuto,
-    required this.diasMeta,
+    required List<int> diasMeta,
     required this.desde,
-  });
+  }) : diasMeta = List.unmodifiable(diasMeta);
 
   Map<String, dynamic> toJson() => {
     'nombre': nombre,
