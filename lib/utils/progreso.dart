@@ -60,3 +60,78 @@ List<RegistroDia> _anotar(
   }
   return lista..sort((a, b) => a.dia.compareTo(b.dia));
 }
+
+const _maximoDias = 400;
+
+/// Cierra como no cumplidos los días anteriores a hoy que no tienen resultado.
+List<RegistroDia> consolidar(Perfil p, List<RegistroDia> r, DateTime ahora) {
+  final hoy = DateTime(ahora.year, ahora.month, ahora.day);
+  final porDia = {
+    for (final e in r)
+      e.dia: e.cumplida == null && e.dia.isBefore(hoy)
+          ? RegistroDia(
+              dia: e.dia,
+              despertar: e.despertar,
+              posposiciones: e.posposiciones,
+              cumplida: false,
+            )
+          : e,
+  };
+  // El límite evita recorrer años enteros si el reloj salta hacia adelante.
+  var dia = DateTime(hoy.year, hoy.month, hoy.day - _maximoDias);
+  final desde = DateTime(p.desde.year, p.desde.month, p.desde.day);
+  if (desde.isAfter(dia)) dia = desde;
+  while (dia.isBefore(hoy)) {
+    if (p.diasMeta.contains(dia.weekday)) {
+      porDia.putIfAbsent(dia, () => RegistroDia(dia: dia, cumplida: false));
+    }
+    dia = DateTime(dia.year, dia.month, dia.day + 1);
+  }
+  final lista = porDia.values.toList()..sort((a, b) => a.dia.compareTo(b.dia));
+  return lista.length > _maximoDias
+      ? lista.sublist(lista.length - _maximoDias)
+      : lista;
+}
+
+/// Totales y rachas del registro.
+class Resumen {
+  final int cumplidas;
+  final int noCumplidas;
+  final int rachaActual;
+  final int mejorRacha;
+  final int posposiciones;
+
+  const Resumen({
+    required this.cumplidas,
+    required this.noCumplidas,
+    required this.rachaActual,
+    required this.mejorRacha,
+    required this.posposiciones,
+  });
+}
+
+/// [desde] filtra los totales, no las rachas. Los pendientes no cortan racha.
+Resumen resumir(List<RegistroDia> r, {DateTime? desde}) {
+  final inicio = desde == null
+      ? null
+      : DateTime(desde.year, desde.month, desde.day);
+  var cumplidas = 0, noCumplidas = 0, posposiciones = 0;
+  var racha = 0, mejor = 0;
+  for (final e in [...r]..sort((a, b) => a.dia.compareTo(b.dia))) {
+    if (e.cumplida != null) {
+      racha = e.cumplida! ? racha + 1 : 0;
+      if (racha > mejor) mejor = racha;
+    }
+    if (inicio != null && e.dia.isBefore(inicio)) continue;
+    posposiciones += e.posposiciones;
+    if (e.cumplida == true) cumplidas++;
+    if (e.cumplida == false) noCumplidas++;
+  }
+  return Resumen(
+    cumplidas: cumplidas,
+    noCumplidas: noCumplidas,
+    rachaActual: racha,
+    mejorRacha: mejor,
+    posposiciones: posposiciones,
+  );
+}

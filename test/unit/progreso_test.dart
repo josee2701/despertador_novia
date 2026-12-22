@@ -157,4 +157,90 @@ void main() {
       expect(entrada.length, 1);
     });
   });
+
+  group('días perdidos y resumen', () {
+    final perfil = Perfil(
+      nombre: 'Ana',
+      metaHora: 7,
+      metaMinuto: 0,
+      diasMeta: [1, 2, 3, 4, 5],
+      desde: DateTime(2026, 12, 14), // lunes
+    );
+
+    test('consolidar cierra días pasados y salta el fin de semana', () {
+      final r = consolidar(perfil, [], DateTime(2026, 12, 21, 6, 0));
+      expect(r.length, 5);
+      expect(r.every((d) => d.cumplida == false), isTrue);
+    });
+
+    test('un pendiente pasado se cierra y conserva las posposiciones', () {
+      var r = anotarPosposicion(perfil, [], DateTime(2026, 12, 14, 6, 30));
+      r = consolidar(perfil, r, DateTime(2026, 12, 15, 6, 0));
+      expect(r.single.cumplida, isFalse);
+      expect(r.single.posposiciones, 1);
+    });
+
+    test('conserva registros anteriores a desde y el pendiente de hoy', () {
+      final r = consolidar(perfil, [
+        RegistroDia(dia: DateTime(2026, 12, 1), cumplida: true),
+        RegistroDia(dia: DateTime(2026, 12, 15), posposiciones: 1),
+      ], DateTime(2026, 12, 15, 6, 0));
+      expect(r.map((d) => d.dia.day), [1, 14, 15]);
+      expect(r.map((d) => d.cumplida), [true, false, null]);
+    });
+
+    test('fecha adelantada años no genera una lista sin fin', () {
+      expect(
+        consolidar(perfil, [], DateTime(2040)).length,
+        lessThanOrEqualTo(400),
+      );
+    });
+
+    test('tras un salto de fecha se generan los días más recientes', () {
+      final r = consolidar(perfil, [], DateTime(2040, 1, 4)); // miércoles
+      expect(r.last.dia, DateTime(2040, 1, 3));
+      expect(r.first.dia.isBefore(DateTime(2038, 11, 29)), isFalse);
+    });
+
+    test('al pasar de 400 registros se descartan los más antiguos', () {
+      final viejos = [
+        for (var i = 1; i <= 400; i++)
+          RegistroDia(dia: DateTime(2025, 1, i), cumplida: true),
+      ];
+      final r = consolidar(perfil, viejos, DateTime(2026, 12, 15));
+      expect(r.length, 400);
+      expect(r.first.dia, DateTime(2025, 1, 2));
+      expect(r.last.dia, DateTime(2026, 12, 14));
+    });
+
+    test('racha ignora el pendiente de hoy', () {
+      var r = anotarDespertar(perfil, [], DateTime(2026, 12, 14, 6, 0));
+      r = anotarDespertar(perfil, r, DateTime(2026, 12, 15, 6, 0));
+      r = anotarPosposicion(perfil, r, DateTime(2026, 12, 16, 6, 0));
+      expect(resumir(r).rachaActual, 2);
+    });
+
+    test('desde filtra los totales, no las rachas', () {
+      final r = [
+        for (final (dia, ok) in [
+          (14, true),
+          (15, true),
+          (16, true),
+          (17, false),
+          (18, true),
+        ])
+          RegistroDia(
+            dia: DateTime(2026, 12, dia),
+            cumplida: ok,
+            posposiciones: 1,
+          ),
+      ];
+      final s = resumir(r.reversed.toList(), desde: DateTime(2026, 12, 17, 9));
+      expect(s.cumplidas, 1);
+      expect(s.noCumplidas, 1);
+      expect(s.posposiciones, 2);
+      expect(s.rachaActual, 1);
+      expect(s.mejorRacha, 3);
+    });
+  });
 }
