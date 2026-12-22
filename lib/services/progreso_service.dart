@@ -1,0 +1,98 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../models/progreso.dart';
+import '../utils/constantes.dart';
+import '../utils/progreso.dart';
+
+/// Persistencia del perfil y los registros de la meta.
+///
+/// Si lo guardado no se puede leer, las operaciones lanzan sin escribir, para
+/// no pisar el historial.
+class ProgresoService {
+  ProgresoService({DateTime Function()? reloj})
+    : _reloj = reloj ?? DateTime.now;
+
+  final DateTime Function() _reloj;
+
+  /// Cola compartida por todas las instancias: cada operación es leer y
+  /// reescribir, y dos a la vez se pisarían.
+  static Future<void> _cola = Future.value();
+
+  Future<T> _encolar<T>(Future<T> Function() accion) {
+    final resultado = _cola.then((_) => accion());
+    // Un fallo llega al llamante, pero no envenena la cola.
+    _cola = resultado.then<void>((_) {}, onError: (_) {});
+    return resultado;
+  }
+
+  /// Carga el perfil y los registros, cerrando los días pasados.
+  Future<({Perfil? perfil, List<RegistroDia> registros})> cargar() {
+    final ahora = _reloj();
+    return _encolar(() async {
+      final datos = await _leer();
+      final perfil = datos.perfil;
+      if (perfil == null) return datos;
+      final registros = consolidar(perfil, datos.registros, ahora);
+      await _guardarRegistros(registros);
+      return (perfil: perfil, registros: registros);
+    });
+  }
+
+  /// Guarda [perfil] tal cual, cerrando antes los días con la meta anterior.
+  Future<void> guardarPerfil(Perfil perfil) {
+    final ahora = _reloj();
+    return _encolar(() async {
+      final datos = await _leer();
+      final anterior = datos.perfil;
+      if (anterior != null) {
+        await _guardarRegistros(consolidar(anterior, datos.registros, ahora));
+      }
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(clavePerfil, jsonEncode(perfil.toJson()));
+    });
+  }
+
+  Future<void> despertar() => _anotar(anotarDespertar);
+
+  Future<void> posposicion() => _anotar(anotarPosposicion);
+
+  Future<void> _anotar(
+    List<RegistroDia> Function(Perfil, List<RegistroDia>, DateTime) anotar,
+  ) {
+    // La hora es la de la llamada, no la del turno en la cola.
+    final ahora = _reloj();
+    return _encolar(() async {
+      final datos = await _leer();
+      final perfil = datos.perfil;
+      if (perfil == null) return;
+      final registros = consolidar(perfil, datos.registros, ahora);
+      await _guardarRegistros(anotar(perfil, registros, ahora));
+    });
+  }
+
+  Future<({Perfil? perfil, List<RegistroDia> registros})> _leer() async {
+    final prefs = await SharedPreferences.getInstance();
+    final perfil = prefs.getString(clavePerfil);
+    final registros = prefs.getString(claveRegistros);
+    return (
+      perfil: perfil == null
+          ? null
+          : Perfil.fromJson(jsonDecode(perfil) as Map<String, dynamic>),
+      registros: registros == null
+          ? <RegistroDia>[]
+          : (jsonDecode(registros) as List<dynamic>)
+                .map((e) => RegistroDia.fromJson(e as Map<String, dynamic>))
+                .toList(),
+    );
+  }
+
+  Future<void> _guardarRegistros(List<RegistroDia> registros) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      claveRegistros,
+      jsonEncode(registros.map((r) => r.toJson()).toList()),
+    );
+  }
+}

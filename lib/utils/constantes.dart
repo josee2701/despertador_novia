@@ -28,3 +28,7 @@ const claveAutostartAtendido = 'autostartAtendido';
 /// Vacío = el anuncio de apertura queda desactivado (comportamiento seguro).
 /// Rellenar con el ID real creado en la consola de AdMob.
 const idAppOpenAdAndroid = 'ca-app-pub-6637517205793062/1438450532';
+
+/// Perfil y registro diario de la meta de despertar (cada uno, un JSON).
+const clavePerfil = 'perfil';
+const claveRegistros = 'registrosDia';
