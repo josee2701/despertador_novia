@@ -25,9 +25,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # Se fija a la versión local; stable 3.50 marca material.dart como obsoleto y rompe el analyze.
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.41.9'
           cache: true
 
       - run: flutter pub get
