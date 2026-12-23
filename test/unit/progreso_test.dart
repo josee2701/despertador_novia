@@ -254,4 +254,52 @@ void main() {
       expect(s.mejorRacha, 3);
     });
   });
+
+  group('calcularDesde', () {
+    // Lunes 21 de diciembre de 2026.
+    Perfil vigente({List<int> dias = const [1, 2, 3, 4, 5]}) => Perfil(
+      nombre: 'Ana',
+      metaHora: 7,
+      metaMinuto: 0,
+      diasMeta: dias,
+      desde: DateTime(2026, 12, 14, 18),
+    );
+
+    test('crear antes de la hora empieza hoy', () {
+      final d = calcularDesde(null, 7, 0, DateTime(2026, 12, 21, 6, 0));
+      expect(d, DateTime(2026, 12, 21));
+    });
+
+    test('crear después de la hora empieza mañana', () {
+      final d = calcularDesde(null, 7, 0, DateTime(2026, 12, 31, 7, 1));
+      expect(d, DateTime(2027, 1, 1));
+    });
+
+    test('editar con la meta vigente empieza hoy, sin borrar el fallo', () {
+      final d = calcularDesde(vigente(), 7, 0, DateTime(2026, 12, 21, 9, 0));
+      expect(d, DateTime(2026, 12, 21));
+    });
+
+    test('añadir hoy como día nuevo ya pasada la hora empieza mañana', () {
+      final d = calcularDesde(
+        vigente(dias: [2, 3]),
+        7,
+        0,
+        DateTime(2026, 12, 21, 9, 0),
+      );
+      expect(d, DateTime(2026, 12, 22));
+    });
+
+    test('una meta que empieza mañana todavía no regía hoy', () {
+      final anterior = Perfil(
+        nombre: '',
+        metaHora: 7,
+        metaMinuto: 0,
+        diasMeta: [1],
+        desde: DateTime(2026, 12, 22),
+      );
+      final d = calcularDesde(anterior, 7, 0, DateTime(2026, 12, 21, 9, 0));
+      expect(d, DateTime(2026, 12, 22));
+    });
+  });
 }

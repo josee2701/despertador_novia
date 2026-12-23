@@ -7,6 +7,7 @@ import '../models/alarma.dart';
 import '../presenters/alarmas_presenter.dart';
 import '../screens/pantalla_alarma_activa.dart';
 import '../screens/pantalla_diagnostico.dart';
+import '../screens/pantalla_perfil.dart';
 import '../services/app_open_ad_manager.dart';
 import '../widgets/banner_ad_widget.dart';
 import '../widgets/dialogo_alarma.dart';
@@ -394,6 +395,19 @@ class _PantallaAlarmasState extends State<PantallaAlarmas>
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.person_outline),
+            tooltip: 'Mi meta',
+            iconSize: 26,
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => const PantallaPerfil(),
+                ),
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.health_and_safety_outlined),
             tooltip: 'Diagnóstico',

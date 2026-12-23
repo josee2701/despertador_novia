@@ -61,6 +61,22 @@ List<RegistroDia> _anotar(
   return lista..sort((a, b) => a.dia.compareTo(b.dia));
 }
 
+/// Primer día que cuenta una meta recién guardada. Si la hora nueva ya pasó y
+/// hoy no regía ninguna, empieza mañana para no nacer con un fallo.
+DateTime calcularDesde(Perfil? anterior, int hora, int minuto, DateTime ahora) {
+  final hoy = DateTime(ahora.year, ahora.month, ahora.day);
+  final regiaHoy =
+      anterior != null &&
+      !DateTime(
+        anterior.desde.year,
+        anterior.desde.month,
+        anterior.desde.day,
+      ).isAfter(hoy) &&
+      anterior.diasMeta.contains(hoy.weekday);
+  final yaPaso = ahora.hour * 60 + ahora.minute > hora * 60 + minuto;
+  return yaPaso && !regiaHoy ? DateTime(hoy.year, hoy.month, hoy.day + 1) : hoy;
+}
+
 const _maximoDias = 400;
 
 /// Cierra como no cumplidos los días anteriores a hoy que no tienen resultado.

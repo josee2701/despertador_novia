@@ -17,13 +17,18 @@ class ProgresoService {
   final DateTime Function() _reloj;
 
   /// Cola compartida por todas las instancias: cada operación es leer y
-  /// reescribir, y dos a la vez se pisarían.
-  static Future<void> _cola = Future.value();
+  /// reescribir, y dos a la vez se pisarían. `null` cuando está libre.
+  static Future<void>? _cola;
 
   Future<T> _encolar<T>(Future<T> Function() accion) {
-    final resultado = _cola.then((_) => accion());
-    // Un fallo llega al llamante, pero no envenena la cola.
-    _cola = resultado.then<void>((_) {}, onError: (_) {});
+    final resultado = (_cola ?? Future<void>.value()).then((_) => accion());
+    // Un fallo llega al llamante, pero no envenena la cola. Al vaciarse se
+    // suelta: un future terminado arrastra la zona en la que se creó.
+    late final Future<void> fin;
+    fin = resultado.then<void>((_) {}, onError: (_) {}).whenComplete(() {
+      if (identical(_cola, fin)) _cola = null;
+    });
+    _cola = fin;
     return resultado;
   }
 
