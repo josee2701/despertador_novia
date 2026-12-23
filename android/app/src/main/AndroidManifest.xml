@@ -19,7 +19,10 @@
          declararlos aquí deja el contrato explícito y a prueba de cambios de package. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <!-- allowBackup="false": los datos de la persona se quedan solo en el teléfono;
+         por defecto Android los copiaría a Google Drive. -->
     <application
+        android:allowBackup="false"
         android:label="Bella Durmiente"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
