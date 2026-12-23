@@ -14,7 +14,10 @@ import com.gdelataillade.alarm.services.AlarmStorage
  * MIUI y HONOR no siempre entregan cuando el arranque es "rápido". Sin esto,
  * las alarmas se pierden en silencio tras reiniciar el teléfono.
  *
- * Depende de clases internas de `alarm` 5.2.1: revisar si se sube de versión.
+ * BOOT_COMPLETED solo se anota en el registro (de reprogramar se encarga el
+ * package): si tras un reinicio falta esa línea, el fabricante bloqueó la app.
+ *
+ * Depende de clases internas de `alarm` 5.15.0: revisar si se sube de versión.
  */
 class ArranqueReceiver : BroadcastReceiver() {
     companion object {
@@ -45,6 +48,10 @@ class ArranqueReceiver : BroadcastReceiver() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+            RegistroDiagnostico.registrar(context, "Sistema: teléfono encendido")
+            return
+        }
         if (intent.action !in ACCIONES) return
 
         // AlarmStorage usa runBlocking sobre DataStore, tanto al leer como al
@@ -110,10 +117,11 @@ class ArranqueReceiver : BroadcastReceiver() {
                 continue
             }
             try {
-                api.setAlarm(alarma)
+                val lista = api.setAlarm(alarma)
                 RegistroDiagnostico.registrar(
                     context,
-                    "Sistema: alarma #${alarma.id} reprogramada"
+                    if (lista) "Sistema: alarma #${alarma.id} reprogramada"
+                    else "⚠ ERROR: el sistema no aceptó la alarma #${alarma.id}"
                 )
             } catch (e: Exception) {
                 Log.e(TAG, "No se pudo reprogramar la alarma ${alarma.id}", e)

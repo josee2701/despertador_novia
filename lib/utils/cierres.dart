@@ -1,5 +1,10 @@
 /// Un cierre anterior del proceso, según `ApplicationExitInfo` de Android.
-typedef CierreApp = ({int momento, int motivo, int estado});
+typedef CierreApp = ({
+  int momento,
+  int motivo,
+  int estado,
+  String? descripcion,
+});
 
 /// Texto legible del motivo. Los números son las constantes `REASON_*`.
 String motivoCierre(int motivo, int estado) => switch (motivo) {
@@ -26,5 +31,7 @@ String textoCierre(CierreApp c) {
   return '${_graves.contains(c.motivo) ? "⚠ " : ""}Cierre anterior de la app '
       '(${dos(f.day)}/${dos(f.month)}/${f.year} '
       '${dos(f.hour)}:${dos(f.minute)}:${dos(f.second)}): '
-      '${motivoCierre(c.motivo, c.estado)}';
+      '${motivoCierre(c.motivo, c.estado)}'
+      // El texto del fabricante suele decir quién la cerró (p. ej. MIUI).
+      '${c.descripcion == null ? "" : " — ${c.descripcion}"}';
 }

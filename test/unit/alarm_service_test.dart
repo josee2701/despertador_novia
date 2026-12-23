@@ -1,3 +1,4 @@
+import 'package:alarm/alarm.dart';
 import 'package:despertador_novia/models/alarma.dart';
 import 'package:despertador_novia/services/alarm_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,5 +15,25 @@ void main() {
     expect(c.androidStopAlarmOnTermination, isFalse);
     expect(c.loopAudio, isTrue);
     expect(c.androidFullScreenIntent, isTrue);
+  });
+
+  test('deslizar la notificación no apaga la alarma', () {
+    final c = AlarmService(registro: (_) {}).crearConfiguracion(
+      Alarma(id: 1, etiqueta: 'A', hora: DateTime(2030), horaDelDia: 0, minutoDelDia: 0),
+    );
+    expect(c.notificationSettings.androidStopAlarmOnDismiss, isFalse);
+  });
+
+  test('una alarma descartada por el sistema queda explicada', () {
+    expect(
+      AlarmService.textoEvento(AlarmDropped(
+        id: 3,
+        cause: AlarmEventCause.staleAtBoot,
+        recordedAt: DateTime(2026, 12, 23, 8),
+        scheduledFor: DateTime(2026, 12, 23, 6, 30),
+      )),
+      '⚠ Alarma #3 NO SONÓ (23/12 6:30 AM): '
+      'el teléfono estaba apagado a esa hora',
+    );
   });
 }

@@ -176,6 +176,7 @@ class PermissionService {
             momento: c['momento'] as int,
             motivo: c['motivo'] as int,
             estado: c['estado'] as int,
+            descripcion: c['descripcion'] as String?,
           ),
       ];
     } on PlatformException catch (e) {

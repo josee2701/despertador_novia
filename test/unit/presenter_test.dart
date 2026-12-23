@@ -520,9 +520,9 @@ void main() {
         () async {
       final permisos = FakePermissionService()
         ..cierres = [
-          (momento: 3000, motivo: 4, estado: 0),
-          (momento: 1000, motivo: 6, estado: 0),
-          (momento: 2000, motivo: 3, estado: 0),
+          (momento: 3000, motivo: 4, estado: 0, descripcion: null),
+          (momento: 1000, motivo: 6, estado: 0, descripcion: null),
+          (momento: 2000, motivo: 3, estado: 0, descripcion: null),
         ];
       storage.ultimoCierre = 1000;
       final p = AlarmasPresenter(

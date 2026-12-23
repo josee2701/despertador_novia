@@ -25,13 +25,20 @@ void main() {
     final momento = DateTime(2026, 12, 23, 7, 5, 9).millisecondsSinceEpoch;
 
     expect(
-      textoCierre((momento: momento, motivo: 6, estado: 0)),
+      textoCierre((momento: momento, motivo: 6, estado: 0, descripcion: null)),
       '⚠ Cierre anterior de la app (23/12/2026 07:05:09): '
       'la app se quedó bloqueada (ANR)',
     );
     expect(
-      textoCierre((momento: momento, motivo: 1, estado: 0)),
+      textoCierre((momento: momento, motivo: 1, estado: 0, descripcion: null)),
       'Cierre anterior de la app (23/12/2026 07:05:09): se cerró sola',
+    );
+  });
+
+  test('incluye la explicación del sistema si la hay', () {
+    expect(
+      textoCierre((momento: 0, motivo: 10, estado: 0, descripcion: 'clean')),
+      endsWith('el fabricante — clean'),
     );
   });
 }

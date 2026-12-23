@@ -85,12 +85,6 @@ class MainActivity : FlutterActivity() {
                         }
                         result.success(abierto)
                     }
-                    // Milisegundos transcurridos desde el último arranque del
-                    // dispositivo. Se compara entre sesiones: si baja, hubo un
-                    // reinicio (posible pérdida de alarmas si el OEM no entregó
-                    // BOOT_COMPLETED). No cuenta el tiempo en sueño profundo de
-                    // forma idéntica entre versiones, pero un descenso siempre
-                    // implica reinicio.
                     // Por qué terminó el proceso las últimas veces (API 30+).
                     "ultimosCierres" -> {
                         try {
@@ -99,6 +93,12 @@ class MainActivity : FlutterActivity() {
                             result.error("ultimosCierres", e.javaClass.simpleName, null)
                         }
                     }
+                    // Milisegundos transcurridos desde el último arranque del
+                    // dispositivo. Se compara entre sesiones: si baja, hubo un
+                    // reinicio (posible pérdida de alarmas si el OEM no entregó
+                    // BOOT_COMPLETED). No cuenta el tiempo en sueño profundo de
+                    // forma idéntica entre versiones, pero un descenso siempre
+                    // implica reinicio.
                     "tiempoEncendidoMs" -> {
                         result.success(SystemClock.elapsedRealtime())
                     }
@@ -110,12 +110,13 @@ class MainActivity : FlutterActivity() {
     private fun ultimosCierres(): List<Map<String, Any?>> {
         if (Build.VERSION.SDK_INT < 30) return emptyList()
         val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-        return am.getHistoricalProcessExitReasons(packageName, 0, 5).map {
+        // Solo el proceso de la app: los auxiliares de los anuncios son ruido.
+        return am.getHistoricalProcessExitReasons(packageName, 0, 0)
+            .filter { it.processName == packageName }.take(5).map {
             mapOf(
                 "momento" to it.timestamp,
                 "motivo" to it.reason,
                 "estado" to it.status,
-                "importancia" to it.importance,
                 "descripcion" to it.description
             )
         }

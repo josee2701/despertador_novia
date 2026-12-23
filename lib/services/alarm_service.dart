@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:alarm/alarm.dart';
 import 'package:alarm/utils/alarm_set.dart';
+import 'package:flutter/foundation.dart';
 
 import '../models/alarma.dart';
 import '../utils/constantes.dart';
@@ -24,11 +25,32 @@ class AlarmService {
 
   /// Inicializa el package alarm. Debe llamarse antes de cualquier otra operación.
   Future<void> init() async {
+    // Antes de init(): es quien entrega lo que el sistema decidió sin la app.
+    _eventos ??= Alarm.events.listen((e) => _registro(textoEvento(e)));
     await Alarm.init();
     await Alarm.setWarningNotificationOnKill(
       'Tus alarmas pueden no sonar',
       'Cerraste la app. Ábrela de nuevo para que tus alarmas se reprogramen.',
     );
+  }
+
+  StreamSubscription<AlarmEvent>? _eventos;
+
+  /// Línea del registro para un cambio que el sistema hizo por su cuenta.
+  @visibleForTesting
+  static String textoEvento(AlarmEvent evento) {
+    String fecha(DateTime f) => '${f.day}/${f.month} ${formatearHoraAMPM(f)}';
+    final motivo = switch (evento.cause) {
+      AlarmEventCause.snooze => 'pospuesta desde la notificación',
+      AlarmEventCause.platformRefusal => 'Android no la dejó sonar',
+      AlarmEventCause.staleAtBoot => 'el teléfono estaba apagado a esa hora',
+    };
+    return switch (evento) {
+      AlarmDropped() => '⚠ Alarma #${evento.id} NO SONÓ '
+          '(${fecha(evento.scheduledFor)}): $motivo',
+      AlarmMoved() => '⚠ Alarma #${evento.id} movida por el sistema a '
+          '${fecha(evento.nextRingAt)}: $motivo',
+    };
   }
 
   /// Crea la configuración nativa a partir de un modelo [Alarma].
@@ -53,6 +75,9 @@ class AlarmService {
         body: alarma.pospuesta
             ? '${alarma.etiqueta} — Pospuesta (${formatearHoraAMPM(alarma.hora)})'
             : '${alarma.etiqueta} — $horaTexto',
+        // Deslizar la notificación apagaba la alarma saltándose el deslizamiento
+        // y la confirmación. Con false reaparece mientras siga sonando.
+        androidStopAlarmOnDismiss: false,
       ),
       loopAudio: true,
       vibrate: true,
@@ -72,7 +97,9 @@ class AlarmService {
   /// Si la alarma ya existía, la reemplaza con la nueva configuración.
   Future<void> programar(Alarma alarma) async {
     try {
-      await Alarm.set(alarmSettings: crearConfiguracion(alarma));
+      if (!await Alarm.set(alarmSettings: crearConfiguracion(alarma))) {
+        _registro('⚠ ERROR: el sistema no aceptó la alarma #${alarma.id}');
+      }
     } catch (e) {
       _registro('⚠ ERROR al programar alarma #${alarma.id} '
           '"${alarma.etiqueta}": $e');
