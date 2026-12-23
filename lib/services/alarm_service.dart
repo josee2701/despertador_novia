@@ -69,6 +69,8 @@ class AlarmService {
       volumeSettings: const VolumeSettings.fixed(
         volume: 1.0,
         volumeEnforced: true,
+        // El panel de volumen taparía hacia dónde hay que deslizar.
+        showSystemUI: false,
       ),
       notificationSettings: NotificationSettings(
         title: 'Mi Despertador',

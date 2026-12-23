@@ -15,6 +15,7 @@ void main() {
     expect(c.androidStopAlarmOnTermination, isFalse);
     expect(c.loopAudio, isTrue);
     expect(c.androidFullScreenIntent, isTrue);
+    expect(c.volumeSettings.showSystemUI, isFalse);
   });
 
   test('deslizar la notificación no apaga la alarma', () {
