@@ -185,6 +185,13 @@ class _PantallaAlarmasState extends State<PantallaAlarmas>
   @override
   void onAlarmaSonandoEnForeground(Alarma alarma) {
     if (!mounted) return;
+    // Con otra pantalla o diálogo encima, el banner quedaría tapado: se muestra
+    // la pantalla completa y no se deja ningún banner pintado debajo.
+    if (ModalRoute.of(context)?.isCurrent == false) {
+      setState(() => _alarmaRinging = null);
+      _presenter.mostrarPantallaAlarmaDesdeBanner(alarma);
+      return;
+    }
     setState(() => _alarmaRinging = alarma);
   }
 
