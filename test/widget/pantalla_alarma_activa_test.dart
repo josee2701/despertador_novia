@@ -111,4 +111,29 @@ void main() {
     expect(media, greaterThan(baja));
     tester.takeException();
   });
+
+  for (final (pendiente, titulo, subtitulo) in [
+    (false, '¡Casi! Volverá a sonar en 30 segundos', 'Así confirmas que estás despierto'),
+    (true, '¡Alarma apagada!', '¡Buenos días!'),
+  ]) {
+    testWidgets('cuenta atrás con confirmacionPendiente: $pendiente',
+        (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        home: PantallaAlarmaActiva(
+          alarma: _alarma()..confirmacionPendiente = pendiente,
+          onDetener: () {},
+          onPosponer: () {},
+        ),
+      ));
+      tester
+          .widget<SlideDesbloqueo>(find.byType(SlideDesbloqueo))
+          .onDesbloqueado();
+      await tester.pump();
+
+      expect(find.text(titulo), findsOneWidget);
+      expect(find.text(subtitulo), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 }

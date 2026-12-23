@@ -1049,6 +1049,8 @@ class AlarmasPresenter {
       await _recordatorioService.cancelar(alarma.id);
       alarma.hora = DateTime.now().add(const Duration(minutes: 5));
       alarma.pospuesta = true;
+      // Tras el snooze vuelve a hacer falta confirmar que despertó.
+      alarma.confirmacionPendiente = false;
       await _alarmService.programar(alarma);
       await _guardarAlarmas();
       _alarmaSonando = null;

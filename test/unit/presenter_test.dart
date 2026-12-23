@@ -568,6 +568,15 @@ void main() {
           reason: 'Debe llamar detener() antes de reprogramar el snooze');
     });
 
+    test('posponer limpia confirmacionPendiente', () async {
+      await arrancar(alarmas: [_alarmaSimple(id: 1)]);
+      presenter.alarmas.first.confirmacionPendiente = true;
+
+      await presenter.posponerAlarma(presenter.alarmas.first);
+
+      expect(presenter.alarmas.first.confirmacionPendiente, isFalse);
+    });
+
     test('no altera horaDelDia ni minutoDelDia', () async {
       await arrancar(alarmas: [_alarmaSimple(id: 1, hora: 7, minuto: 30)]);
 
