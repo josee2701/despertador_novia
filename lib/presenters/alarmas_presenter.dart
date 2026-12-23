@@ -989,6 +989,8 @@ class AlarmasPresenter {
     if (nuevaHora != null && nuevoMinuto != null) {
       alarma.horaDelDia = nuevaHora;
       alarma.minutoDelDia = nuevoMinuto;
+      // Quien cambia la hora espera que suene, aunque estuviera apagada.
+      alarma.activa = true;
     }
 
     if (nuevaEtiqueta != null) {

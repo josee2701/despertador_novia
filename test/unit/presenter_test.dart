@@ -587,6 +587,22 @@ void main() {
     });
   });
 
+  group('actualizarAlarmaCompleta', () {
+    test('editar una alarma apagada la activa y la programa', () async {
+      await arrancar(alarmas: [_alarmaSimple(id: 1, activa: false)]);
+      alarm.programadas.clear();
+
+      await presenter.actualizarAlarmaCompleta(
+        alarma: presenter.alarmas.first,
+        nuevaHora: 6,
+        nuevoMinuto: 30,
+      );
+
+      expect(presenter.alarmas.first.activa, isTrue);
+      expect(alarm.programadas.map((a) => a.id), contains(1));
+    });
+  });
+
   // ── restaurarAlarma (undo) ─────────────────────────────────────────────────
 
   group('restaurarAlarma', () {

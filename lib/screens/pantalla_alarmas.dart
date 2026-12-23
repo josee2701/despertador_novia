@@ -221,8 +221,7 @@ class _PantallaAlarmasState extends State<PantallaAlarmas>
         alarma: alarma,
         onGuardar: (hora, minuto, etiqueta, dias) async {
           Navigator.pop(ctx);
-          if (alarma.activa &&
-              _avisarSiColisiona(hora, minuto, dias, excluirId: alarma.id)) {
+          if (_avisarSiColisiona(hora, minuto, dias, excluirId: alarma.id)) {
             return;
           }
           await _presenter.actualizarAlarmaCompleta(
