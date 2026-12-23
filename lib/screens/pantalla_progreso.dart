@@ -130,9 +130,29 @@ class _PantallaProgresoState extends State<PantallaProgreso>
             ? const Center(child: CircularProgressIndicator())
             : datos.perfil == null
             ? Center(
-                child: FilledButton(
-                  onPressed: _abrirPerfil,
-                  child: const Text('Crear mi meta'),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.wb_sunny_outlined,
+                        size: 64,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Elige a qué hora quieres levantarte y mira aquí '
+                        'cuántos días lo logras.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 16),
+                      ),
+                      const SizedBox(height: 24),
+                      FilledButton(
+                        onPressed: _abrirPerfil,
+                        child: const Text('Crear mi meta'),
+                      ),
+                    ],
+                  ),
                 ),
               )
             : Column(
@@ -192,6 +212,7 @@ class _PantallaProgresoState extends State<PantallaProgreso>
                     fontWeight: FontWeight.w700,
                   ),
                 ),
+              Text(_textoMeta(perfil)),
               const SizedBox(height: 12),
               Row(
                 children: [
@@ -243,11 +264,13 @@ class _PantallaProgresoState extends State<PantallaProgreso>
           ),
         ),
         if (dias.isEmpty)
-          const SliverToBoxAdapter(
+          SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.all(24),
+              padding: const EdgeInsets.all(24),
               child: Text(
-                'Aún no hay días anotados',
+                perfil.desde.isAfter(hoy)
+                    ? 'Empieza a contar en tu próximo día de meta'
+                    : 'Aún no hay días anotados',
                 textAlign: TextAlign.center,
               ),
             ),
@@ -260,6 +283,15 @@ class _PantallaProgresoState extends State<PantallaProgreso>
       ],
     );
   }
+}
+
+/// "Meta: 7:00 AM · Lun, Mar, Mié".
+String _textoMeta(Perfil p) {
+  final hora = formatearHoraAMPM(DateTime(2000, 1, 1, p.metaHora, p.metaMinuto));
+  final dias = p.diasMeta.length == 7
+      ? 'Todos los días'
+      : ([...p.diasMeta]..sort()).map((d) => nombresDias[d - 1]).join(', ');
+  return 'Meta: $hora · $dias';
 }
 
 String _plural(int n, String uno, String varios) =>
@@ -326,7 +358,7 @@ class _FilaDia extends StatelessWidget {
     final (icono, color, estado) = switch (registro.cumplida) {
       true => (Icons.check_circle, esquema.primary, 'Cumplida'),
       false => (Icons.cancel, esquema.error, 'No cumplida'),
-      null => (Icons.hourglass_empty, esquema.outline, 'pendiente'),
+      null => (Icons.hourglass_empty, esquema.outline, 'Pendiente'),
     };
     final despertar = registro.despertar;
     final detalle = [

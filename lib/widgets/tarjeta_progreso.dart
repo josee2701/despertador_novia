@@ -31,8 +31,8 @@ class TarjetaProgreso extends StatelessWidget {
         ? 'Mi progreso'
         : d == null
         ? 'Ponte una meta'
-        : 'Racha: ${d.racha} ${d.racha == 1 ? 'día' : 'días'} · '
-              'Semana ${d.cumplidas}/${d.total}';
+        : 'Racha: ${d.racha} ${d.racha == 1 ? 'día' : 'días'}'
+              '${d.total == 0 ? '' : ' · Semana ${d.cumplidas}/${d.total}'}';
 
     return Card(
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),

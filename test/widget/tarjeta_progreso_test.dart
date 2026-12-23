@@ -47,6 +47,14 @@ void main() {
     expect(find.text('Racha: 1 día · Semana 1/1'), findsOneWidget);
   });
 
+  testWidgets('sin días cerrados esta semana no muestra 0/0', (t) async {
+    await _pintar(
+      t,
+      TarjetaProgreso(datos: (racha: 0, cumplidas: 0, total: 0), onTap: () {}),
+    );
+    expect(find.text('Racha: 0 días'), findsOneWidget);
+  });
+
   testWidgets('sin datos invita a ponerse una meta', (t) async {
     await _pintar(t, TarjetaProgreso(datos: null, onTap: () {}));
     expect(find.text('Ponte una meta'), findsOneWidget);

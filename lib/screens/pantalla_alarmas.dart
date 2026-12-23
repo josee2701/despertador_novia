@@ -397,9 +397,6 @@ class _PantallaAlarmasState extends State<PantallaAlarmas>
       backgroundColor: Colors.grey[50],
       appBar: AppBar(
         title: const Text('Mis Alarmas'),
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Colors.white,
-        elevation: 0,
         actions: [
           IconButton(
             icon: const Icon(Icons.person_outline),

@@ -73,12 +73,18 @@ class MiDespertadorApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final esquema = ColorScheme.fromSeed(seedColor: const Color(0xFF1565C0));
     return MaterialApp(
       title: 'Mi Despertador',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1565C0)),
+        colorScheme: esquema,
+        appBarTheme: AppBarTheme(
+          backgroundColor: esquema.primary,
+          foregroundColor: esquema.onPrimary,
+          elevation: 0,
+        ),
       ),
       home: const PantallaAlarmas(),
     );

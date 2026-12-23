@@ -60,7 +60,10 @@ void main() {
     await t.pumpAndSettle();
 
     expect(find.text('Crear mi meta'), findsNothing);
-    expect(find.text('Aún no hay días anotados'), findsOneWidget);
+    expect(
+      find.text('Empieza a contar en tu próximo día de meta'),
+      findsOneWidget,
+    );
     expect(find.textContaining('Hola'), findsNothing);
   });
 
@@ -78,7 +81,7 @@ void main() {
     expect(find.text('Hola, Ana'), findsOneWidget);
     expect(find.text('Cumplida · 6:52 AM'), findsOneWidget);
     expect(find.text('No cumplida · sin registro'), findsOneWidget);
-    expect(find.text('pendiente · pospuso 2'), findsOneWidget);
+    expect(find.text('Pendiente · pospuso 2'), findsOneWidget);
     expect(
       t.getTopLeft(find.text('Mié 23/12')).dy,
       lessThan(t.getTopLeft(find.text('Lun 21/12')).dy),
@@ -277,5 +280,30 @@ void main() {
     _ahora = DateTime(2026, 12, 23, 6);
     await _abrir(t, escala: 1.3);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('muestra la meta y avisa si aún no empieza a contar', (t) async {
+    guardado(
+      perfil: perfilDePrueba(
+        diasMeta: const [5, 1],
+        desde: DateTime(2026, 12, 24),
+      ),
+    );
+    await _abrir(t);
+    expect(find.text('Meta: 7:00 AM · Lun, Vie'), findsOneWidget);
+    expect(
+      find.text('Empieza a contar en tu próximo día de meta'),
+      findsOneWidget,
+    );
+    expect(find.text('Aún no hay días anotados'), findsNothing);
+  });
+
+  testWidgets('sin meta explica para qué sirve y cabe en 320×568', (t) async {
+    pantallaPequena(t);
+    guardado();
+    await _abrir(t, escala: 1.3);
+    expect(t.takeException(), isNull);
+    expect(find.textContaining('Elige a qué hora'), findsOneWidget);
+    expect(find.text('Crear mi meta').hitTestable(), findsOneWidget);
   });
 }

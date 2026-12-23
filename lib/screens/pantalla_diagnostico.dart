@@ -148,9 +148,6 @@ class _PantallaDiagnosticoState extends State<PantallaDiagnostico>
       backgroundColor: Colors.grey[50],
       appBar: AppBar(
         title: const Text('Diagnóstico'),
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Colors.white,
-        elevation: 0,
         actions: [
           IconButton(
             tooltip: 'Actualizar',
