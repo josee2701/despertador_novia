@@ -26,6 +26,7 @@ class _PantallaProgresoState extends State<PantallaProgreso>
 
   ({Perfil? perfil, List<RegistroDia> registros})? _datos;
   bool _error = false;
+  bool _mes = false;
 
   @override
   void initState() {
@@ -107,8 +108,17 @@ class _PantallaProgresoState extends State<PantallaProgreso>
     Perfil perfil,
     List<RegistroDia> registros,
   ) {
-    final dias = registros.reversed.toList();
-    final resumen = resumir(registros);
+    final hoy = _reloj();
+    // Semana: desde el lunes. Mes: desde el día 1.
+    final desde = DateTime(
+      hoy.year,
+      hoy.month,
+      _mes ? 1 : hoy.day - (hoy.weekday - 1),
+    );
+    final dias = registros.reversed
+        .where((r) => !r.dia.isBefore(desde))
+        .toList();
+    final resumen = resumir(registros, desde: desde);
     final cerrados = resumen.cumplidas + resumen.noCumplidas;
     return CustomScrollView(
       slivers: [
@@ -136,6 +146,15 @@ class _PantallaProgresoState extends State<PantallaProgreso>
                         : '${(resumen.cumplidas * 100 / cerrados).round()} %',
                   ),
                 ],
+              ),
+              const SizedBox(height: 12),
+              SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(value: false, label: Text('Semana')),
+                  ButtonSegment(value: true, label: Text('Mes')),
+                ],
+                selected: {_mes},
+                onSelectionChanged: (s) => setState(() => _mes = s.first),
               ),
               const SizedBox(height: 12),
               Wrap(

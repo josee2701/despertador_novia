@@ -88,8 +88,9 @@ void main() {
       find.bySemanticsLabel('Mejor racha: ${s.mejorRacha}'),
       findsOneWidget,
     );
-    expect(find.text('80 %'), findsOneWidget);
-    expect(find.text('4 cumplidas'), findsOneWidget);
+    // Porcentaje y totales son de la semana (desde el lunes 21).
+    expect(find.text('67 %'), findsOneWidget);
+    expect(find.text('2 cumplidas'), findsOneWidget);
     expect(find.text('1 no cumplida'), findsOneWidget);
     expect(find.text('1 posposición'), findsOneWidget);
   });
@@ -113,6 +114,28 @@ void main() {
     guardado(perfil: perfilDePrueba(desde: DateTime(2026, 12, 23)));
     await _abrir(t);
     expect(find.text('—'), findsOneWidget);
+  });
+
+  testWidgets('Semana y Mes filtran la lista y los totales', (t) async {
+    t.view.physicalSize = const Size(800, 2400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    _ahora = DateTime(2027, 1, 25, 9);
+    guardado(
+      perfil: perfilDePrueba(desde: DateTime(2027, 1, 5)),
+      registros: [RegistroDia(dia: DateTime(2027, 1, 5), cumplida: true)],
+    );
+    await _abrir(t);
+
+    expect(find.text('Mar 5'), findsNothing);
+    expect(find.text('Aún no hay días anotados'), findsOneWidget);
+    expect(find.text('0 cumplidas'), findsOneWidget);
+    expect(find.text('—'), findsOneWidget);
+
+    await t.tap(find.text('Mes'));
+    await t.pumpAndSettle();
+    expect(find.text('Mar 5'), findsOneWidget);
+    expect(find.text('1 cumplida'), findsOneWidget);
   });
 
   testWidgets('el lápiz abre el perfil', (t) async {
