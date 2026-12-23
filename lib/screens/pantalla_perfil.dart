@@ -83,6 +83,7 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
       context: context,
       initialTime: _hora,
       helpText: 'Selecciona la hora',
+      confirmText: 'Aceptar',
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
           timePickerTheme: TimePickerThemeData(

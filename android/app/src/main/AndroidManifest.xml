@@ -66,6 +66,18 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+            android:name=".WidgetProgreso"
+            android:label="Mi progreso"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_progreso"/>
+        </receiver>
+
         <!-- flutter_local_notifications no los declara solo: sin ellos el recordatorio
              previo se programa pero nunca se entrega (ni se rearma tras reiniciar). -->
         <receiver android:exported="false"

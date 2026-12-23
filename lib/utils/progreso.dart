@@ -116,6 +116,23 @@ List<RegistroDia> consolidar(Perfil p, List<RegistroDia> r, DateTime ahora) {
       : lista;
 }
 
+/// Porcentaje de cumplimiento acumulado tras cada día cerrado, desde [desde].
+/// El último valor es el mismo cumplimiento que da [resumir].
+List<({DateTime dia, double valor})> serieCumplimiento(
+  List<RegistroDia> r, {
+  DateTime? desde,
+}) {
+  var cumplidas = 0, total = 0;
+  return [
+    for (final e in [...r]..sort((a, b) => a.dia.compareTo(b.dia)))
+      if (e.cumplida != null && (desde == null || !e.dia.isBefore(desde)))
+        (
+          dia: e.dia,
+          valor: (e.cumplida! ? ++cumplidas : cumplidas) * 100 / ++total,
+        ),
+  ];
+}
+
 /// Totales y rachas del registro.
 class Resumen {
   final int cumplidas;

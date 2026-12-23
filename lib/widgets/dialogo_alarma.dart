@@ -72,6 +72,7 @@ class _DialogoAlarmaState extends State<DialogoAlarma> {
       context: context,
       initialTime: _horaSeleccionada,
       helpText: 'Selecciona la hora',
+      confirmText: 'Aceptar',
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
@@ -77,6 +78,11 @@ class MiDespertadorApp extends StatelessWidget {
     return MaterialApp(
       title: 'Mi Despertador',
       debugShowCheckedModeBanner: false,
+      // Siempre en español. La variante US es la que usa AM/PM en el selector
+      // de hora, como el resto de la app.
+      locale: const Locale('es', 'US'),
+      supportedLocales: const [Locale('es', 'US')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: esquema,

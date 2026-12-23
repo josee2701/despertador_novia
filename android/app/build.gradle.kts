@@ -102,4 +102,6 @@ flutter {
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     testImplementation("junit:junit:4.13.2")
+    // En los tests locales, org.json de Android es un cascarón vacío.
+    testImplementation("org.json:json:20240303")
 }

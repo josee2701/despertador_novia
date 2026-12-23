@@ -302,4 +302,17 @@ void main() {
       expect(d, DateTime(2026, 12, 22));
     });
   });
+
+  test('serieCumplimiento: acumula, salta pendientes y respeta desde', () {
+    RegistroDia d(int dia, bool? c) =>
+        RegistroDia(dia: DateTime(2026, 12, dia), cumplida: c);
+    // Desordenados a propósito.
+    final r = [d(4, false), d(1, true), d(2, false), d(3, null), d(5, true)];
+    expect(serieCumplimiento(r).map((p) => p.valor.round()), [100, 50, 33, 50]);
+    expect(
+      serieCumplimiento(r, desde: DateTime(2026, 12, 4)).map((p) => p.valor),
+      [0, 50],
+    );
+    expect(serieCumplimiento([d(3, null)]), isEmpty);
+  });
 }

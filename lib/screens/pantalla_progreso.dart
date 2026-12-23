@@ -8,6 +8,7 @@ import '../services/progreso_service.dart';
 import '../utils/constantes.dart';
 import '../utils/date_utils.dart';
 import '../utils/progreso.dart';
+import '../widgets/grafica_cumplimiento.dart';
 import 'pantalla_perfil.dart';
 
 enum _Filtro { semana, mes, todo }
@@ -197,6 +198,7 @@ class _PantallaProgresoState extends State<PantallaProgreso>
         .where((r) => desde == null || !r.dia.isBefore(desde))
         .toList();
     final resumen = resumir(registros, desde: desde);
+    final serie = serieCumplimiento(registros, desde: desde);
     final cerrados = resumen.cumplidas + resumen.noCumplidas;
     return CustomScrollView(
       slivers: [
@@ -262,6 +264,11 @@ class _PantallaProgresoState extends State<PantallaProgreso>
                   ),
                 ],
               ),
+              // Con un solo día no hay línea que dibujar.
+              if (serie.length > 1) ...[
+                const SizedBox(height: 16),
+                GraficaCumplimiento(serie: serie),
+              ],
             ],
           ),
         ),
@@ -375,7 +382,7 @@ class _FilaDia extends StatelessWidget {
     return ListTile(
       leading: Icon(icono, color: color),
       title: Text(
-        '${nombresDias[registro.dia.weekday - 1]} ${registro.dia.day}/${registro.dia.month}',
+        fechaCorta(registro.dia),
       ),
       subtitle: Text(detalle),
     );

@@ -68,6 +68,9 @@ void main() {
   });
 
   testWidgets('lista los días del más reciente al más antiguo', (t) async {
+    t.view.physicalSize = const Size(800, 2400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
     guardado(
       perfil: perfilDePrueba(),
       registros: [
@@ -83,8 +86,8 @@ void main() {
     expect(find.text('No cumplida · sin registro'), findsOneWidget);
     expect(find.text('Pendiente · pospuso 2'), findsOneWidget);
     expect(
-      t.getTopLeft(find.text('Mié 23/12')).dy,
-      lessThan(t.getTopLeft(find.text('Lun 21/12')).dy),
+      t.getTopLeft(find.widgetWithText(ListTile, 'Mié 23/12')).dy,
+      lessThan(t.getTopLeft(find.widgetWithText(ListTile, 'Lun 21/12')).dy),
     );
   });
 
@@ -153,7 +156,7 @@ void main() {
 
     await t.tap(find.text('Mes'));
     await t.pumpAndSettle();
-    expect(find.text('Mar 5/1'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'Mar 5/1'), findsOneWidget);
     expect(find.text('1 cumplida'), findsOneWidget);
   });
 
@@ -254,7 +257,7 @@ void main() {
     _ahora = DateTime(2026, 12, 24, 9);
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await t.pumpAndSettle();
-    expect(find.text('Mié 23/12'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'Mié 23/12'), findsOneWidget);
   });
 
   testWidgets('con datos dañados muestra el error y no escribe', (t) async {
@@ -305,5 +308,38 @@ void main() {
     expect(t.takeException(), isNull);
     expect(find.textContaining('Elige a qué hora'), findsOneWidget);
     expect(find.text('Crear mi meta').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('la gráfica acaba en el mismo cumplimiento y cabe', (t) async {
+    pantallaPequena(t);
+    guardado(
+      perfil: perfilDePrueba(),
+      registros: [
+        _dia(21, false, a: (7, 25)),
+        _dia(22, true, a: (6, 50)),
+        _dia(23, null, pospuso: 1),
+      ],
+    );
+    await _abrir(t, escala: 1.3);
+    expect(t.takeException(), isNull);
+    expect(find.bySemanticsLabel('Cumplimiento: 50 %'), findsOneWidget);
+    await t.drag(find.byType(CustomScrollView), const Offset(0, -250));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    expect(
+      find.bySemanticsLabel(
+        'Gráfica de cumplimiento acumulado: 0 % el Lun 21/12, 50 % el Mar 22/12',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('con un solo día cerrado no hay gráfica', (t) async {
+    guardado(
+      perfil: perfilDePrueba(desde: DateTime(2026, 12, 22)),
+      registros: [_dia(22, true, a: (6, 50))],
+    );
+    await _abrir(t);
+    expect(find.text('Cumplimiento acumulado'), findsNothing);
   });
 }

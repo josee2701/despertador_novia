@@ -107,6 +107,12 @@ class MainActivity : FlutterActivity() {
             }
     }
 
+    // Al salir de la app, el widget muestra lo que se acaba de cambiar.
+    override fun onStop() {
+        super.onStop()
+        WidgetProgreso.refrescar(this)
+    }
+
     private fun ultimosCierres(): List<Map<String, Any?>> {
         if (Build.VERSION.SDK_INT < 30) return emptyList()
         val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
