@@ -4,6 +4,7 @@ import '../models/progreso.dart';
 import '../services/progreso_service.dart';
 import '../utils/constantes.dart';
 import '../utils/date_utils.dart';
+import '../utils/progreso.dart';
 import 'pantalla_perfil.dart';
 
 /// Historial y resumen de la meta de despertar.
@@ -107,6 +108,8 @@ class _PantallaProgresoState extends State<PantallaProgreso>
     List<RegistroDia> registros,
   ) {
     final dias = registros.reversed.toList();
+    final resumen = resumir(registros);
+    final cerrados = resumen.cumplidas + resumen.noCumplidas;
     return CustomScrollView(
       slivers: [
         SliverPadding(
@@ -121,6 +124,43 @@ class _PantallaProgresoState extends State<PantallaProgreso>
                     fontWeight: FontWeight.w700,
                   ),
                 ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  _Cifra('Racha', '${resumen.rachaActual}'),
+                  _Cifra('Mejor racha', '${resumen.mejorRacha}'),
+                  _Cifra(
+                    'Cumplimiento',
+                    cerrados == 0
+                        ? '—'
+                        : '${(resumen.cumplidas * 100 / cerrados).round()} %',
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 16,
+                runSpacing: 4,
+                children: [
+                  _total(
+                    Icons.check_circle,
+                    _plural(resumen.cumplidas, 'cumplida', 'cumplidas'),
+                  ),
+                  _total(
+                    Icons.cancel,
+                    _plural(resumen.noCumplidas, 'no cumplida', 'no cumplidas'),
+                  ),
+                  _total(
+                    Icons.snooze,
+                    _plural(
+                      resumen.posposiciones,
+                      'posposición',
+                      'posposiciones',
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
@@ -140,6 +180,58 @@ class _PantallaProgresoState extends State<PantallaProgreso>
             itemBuilder: (context, i) => _FilaDia(registro: dias[i]),
           ),
       ],
+    );
+  }
+}
+
+String _plural(int n, String uno, String varios) =>
+    '$n ${n == 1 ? uno : varios}';
+
+Widget _total(IconData icono, String texto) => Row(
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    Icon(icono, size: 18),
+    const SizedBox(width: 4),
+    Flexible(child: Text(texto)),
+  ],
+);
+
+/// Una de las tres cifras de cabecera.
+class _Cifra extends StatelessWidget {
+  const _Cifra(this.titulo, this.valor);
+
+  final String titulo;
+  final String valor;
+
+  @override
+  Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
+    return Expanded(
+      child: Semantics(
+        container: true,
+        label: '$titulo: $valor',
+        excludeSemantics: true,
+        child: Card(
+          elevation: 0,
+          color: esquema.primaryContainer.withValues(alpha: 0.4),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+            child: Column(
+              children: [
+                Text(
+                  valor,
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    color: esquema.primary,
+                  ),
+                ),
+                FittedBox(fit: BoxFit.scaleDown, child: Text(titulo)),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

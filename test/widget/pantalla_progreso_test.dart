@@ -3,6 +3,7 @@ import 'package:despertador_novia/screens/pantalla_perfil.dart';
 import 'package:despertador_novia/screens/pantalla_progreso.dart';
 import 'package:despertador_novia/services/progreso_service.dart';
 import 'package:despertador_novia/utils/constantes.dart';
+import 'package:despertador_novia/utils/progreso.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -66,6 +67,52 @@ void main() {
       t.getTopLeft(find.text('Mié 23')).dy,
       lessThan(t.getTopLeft(find.text('Lun 21')).dy),
     );
+  });
+
+  testWidgets('porcentaje, totales y rachas', (t) async {
+    final registros = [
+      _dia(18, true),
+      _dia(21, false),
+      _dia(22, true),
+      _dia(23, true, pospuso: 1),
+    ];
+    guardado(
+      perfil: perfilDePrueba(desde: DateTime(2026, 12, 18)),
+      registros: [...registros, _dia(17, true)],
+    );
+    await _abrir(t);
+    // Racha 2; la mejor (17 y 18) también.
+    final s = resumir([_dia(17, true), ...registros]);
+    expect(find.bySemanticsLabel('Racha: ${s.rachaActual}'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Mejor racha: ${s.mejorRacha}'),
+      findsOneWidget,
+    );
+    expect(find.text('80 %'), findsOneWidget);
+    expect(find.text('4 cumplidas'), findsOneWidget);
+    expect(find.text('1 no cumplida'), findsOneWidget);
+    expect(find.text('1 posposición'), findsOneWidget);
+  });
+
+  testWidgets('con 3 cumplidas y 1 no, 75 %', (t) async {
+    _ahora = DateTime(2026, 12, 25, 6);
+    guardado(
+      perfil: perfilDePrueba(),
+      registros: [
+        _dia(21, true),
+        _dia(22, false),
+        _dia(23, true),
+        _dia(24, true),
+      ],
+    );
+    await _abrir(t);
+    expect(find.text('75 %'), findsOneWidget);
+  });
+
+  testWidgets('sin días cerrados no hay porcentaje', (t) async {
+    guardado(perfil: perfilDePrueba(desde: DateTime(2026, 12, 23)));
+    await _abrir(t);
+    expect(find.text('—'), findsOneWidget);
   });
 
   testWidgets('el lápiz abre el perfil', (t) async {
