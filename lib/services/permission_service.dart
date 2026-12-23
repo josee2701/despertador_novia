@@ -6,6 +6,7 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:do_not_disturb/do_not_disturb.dart';
 
+import '../utils/cierres.dart';
 import 'log_service.dart';
 
 /// Servicio encargado de verificar y solicitar permisos del sistema.
@@ -159,6 +160,27 @@ class PermissionService {
     } on PlatformException catch (e) {
       _registrarFallo('leer el tiempo de encendido', e);
       return null;
+    }
+  }
+
+  /// Por qué terminó la app las últimas veces. Vacío fuera de Android, antes
+  /// de Android 11 o si la consulta falla.
+  Future<List<CierreApp>> ultimosCierres() async {
+    if (!Platform.isAndroid) return const [];
+    try {
+      final lista = await _canalSistema
+          .invokeListMethod<Map<Object?, Object?>>('ultimosCierres');
+      return [
+        for (final c in lista ?? const <Map<Object?, Object?>>[])
+          (
+            momento: c['momento'] as int,
+            motivo: c['motivo'] as int,
+            estado: c['estado'] as int,
+          ),
+      ];
+    } on PlatformException catch (e) {
+      _registrarFallo('consultar los cierres anteriores', e);
+      return const [];
     }
   }
 

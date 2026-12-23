@@ -14,6 +14,9 @@ const claveNextId = 'nextId';
 /// las alarmas pudieron perderse si el OEM no entregó BOOT_COMPLETED.
 const claveUltimoUptime = 'ultimoUptimeMs';
 
+/// Momento (ms) del último cierre de la app ya anotado en el registro.
+const claveUltimoCierre = 'ultimoCierreMs';
+
 /// Canal de notificaciones del aviso "tu alarma suena en 30 minutos".
 /// Silencioso a propósito: dispara de madrugada y no debe despertar a nadie.
 const canalRecordatorios = 'recordatorios';

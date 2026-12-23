@@ -12,6 +12,7 @@ import '../services/permission_service.dart';
 import '../services/progreso_service.dart';
 import '../services/recordatorio_service.dart';
 import '../services/storage_service.dart';
+import '../utils/cierres.dart';
 import '../utils/date_utils.dart';
 
 /// Interfaz que define cómo el Presenter notifica cambios a la View.
@@ -239,6 +240,7 @@ class AlarmasPresenter {
       // causa #1 de "no aparece la pantalla con el teléfono bloqueado" en Android 14+/MIUI.
       _view.onFullScreenIntentDenegado(!estado.fullScreenIntent);
       await _verificarAutostart();
+      await _registrarCierres();
     } catch (e) {
       _log('⚠ ERROR durante el arranque: $e — la app continúa con el reloj '
           'y la escucha de alarmas');
@@ -253,6 +255,20 @@ class AlarmasPresenter {
       await onAppResumed();
     }
     _log('Arranque completo en ${cronometro.elapsedMilliseconds} ms');
+  }
+
+  /// Anota, en orden, los cierres de la app que aún no estaban en el registro.
+  Future<void> _registrarCierres() async {
+    final visto = await _storageService.cargarUltimoCierre() ?? 0;
+    final nuevos = (await _permissionService.ultimosCierres())
+        .where((c) => c.momento > visto)
+        .toList()
+      ..sort((a, b) => a.momento.compareTo(b.momento));
+    if (nuevos.isEmpty) return;
+    for (final cierre in nuevos) {
+      _log(textoCierre(cierre));
+    }
+    await _storageService.guardarUltimoCierre(nuevos.last.momento);
   }
 
   /// Cancela las alarmas nativas que las versiones antiguas de la app crearon

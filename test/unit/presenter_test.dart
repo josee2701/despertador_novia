@@ -12,6 +12,7 @@ import 'package:despertador_novia/services/permission_service.dart';
 import 'package:despertador_novia/services/progreso_service.dart';
 import 'package:despertador_novia/services/recordatorio_service.dart';
 import 'package:despertador_novia/services/storage_service.dart';
+import 'package:despertador_novia/utils/cierres.dart';
 
 import 'dobles_notificaciones.dart';
 
@@ -131,6 +132,15 @@ class FakeStorageService extends StorageService {
     return (alarmas: _alarmas.map((a) => a.copyWith()).toList(), nextId: _nextId);
   }
 
+  int? ultimoCierre;
+
+  @override
+  Future<int?> cargarUltimoCierre() async => ultimoCierre;
+
+  @override
+  Future<void> guardarUltimoCierre(int momentoMs) async =>
+      ultimoCierre = momentoMs;
+
   bool _autostartAtendido = false;
 
   @override
@@ -182,6 +192,11 @@ class FakePermissionService extends PermissionService {
     final gancho = alSolicitarExencionBateria;
     if (gancho != null) await gancho();
   }
+
+  List<CierreApp> cierres = [];
+
+  @override
+  Future<List<CierreApp>> ultimosCierres() async => cierres;
 
   /// Controla si el fabricante simulado mata apps de forma agresiva.
   bool fabricanteAgresivo = false;
@@ -501,6 +516,36 @@ void main() {
   // ── detenerAlarma — bug alarma fantasma ────────────────────────────────────
 
   group('detenerAlarma — prevención de alarma fantasma', () {
+    test('al arrancar anota solo los cierres nuevos, del más antiguo al último',
+        () async {
+      final permisos = FakePermissionService()
+        ..cierres = [
+          (momento: 3000, motivo: 4, estado: 0),
+          (momento: 1000, motivo: 6, estado: 0),
+          (momento: 2000, motivo: 3, estado: 0),
+        ];
+      storage.ultimoCierre = 1000;
+      final p = AlarmasPresenter(
+        view: view,
+        alarmService: alarm,
+        storageService: storage,
+        permissionService: permisos,
+        recordatorioService: recordatorio,
+        progresoService: progreso,
+        registro: eventosLog.add,
+      );
+      addTearDown(p.dispose);
+
+      await p.iniciar();
+
+      final cierres =
+          eventosLog.where((l) => l.contains('Cierre anterior')).toList();
+      expect(cierres, hasLength(2));
+      expect(cierres.first, contains('falta de memoria'));
+      expect(cierres.last, contains('error de la app'));
+      expect(storage.ultimoCierre, 3000);
+    });
+
     test('el registro dice cómo quedó la alarma y cuánto tardó el arranque',
         () async {
       await arrancar(alarmas: [

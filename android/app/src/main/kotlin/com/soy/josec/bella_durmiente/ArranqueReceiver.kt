@@ -54,11 +54,16 @@ class ArranqueReceiver : BroadcastReceiver() {
         // manteniendo vivo el proceso hasta llamar a finish().
         val pendiente = goAsync()
         val accion = intent.action
+        RegistroDiagnostico.registrar(context, "Sistema: recibido $accion")
         Thread {
             try {
                 reprogramarAlarmas(context, accion)
             } catch (e: Exception) {
                 Log.e(TAG, "Fallo al reprogramar tras $accion", e)
+                RegistroDiagnostico.registrar(
+                    context,
+                    "⚠ ERROR al reprogramar tras $accion: ${e.javaClass.simpleName}"
+                )
             } finally {
                 // Debe liberarse en TODOS los caminos, también en el de error:
                 // un PendingResult sin finish() deja el proceso retenido.
@@ -72,10 +77,19 @@ class ArranqueReceiver : BroadcastReceiver() {
             AlarmStorage(context).getSavedAlarms()
         } catch (e: Exception) {
             Log.e(TAG, "No se pudieron leer las alarmas guardadas", e)
+            RegistroDiagnostico.registrar(
+                context,
+                "⚠ ERROR: no se pudieron leer las alarmas guardadas " +
+                    "(${e.javaClass.simpleName})"
+            )
             return
         }
 
         Log.i(TAG, "Revisando ${alarmas.size} alarma(s) guardada(s) tras $accion")
+        RegistroDiagnostico.registrar(
+            context,
+            "Sistema: revisando ${alarmas.size} alarma(s) guardada(s)"
+        )
 
         val ahora = System.currentTimeMillis()
         val api = AlarmApiImpl(context)
@@ -87,12 +101,27 @@ class ArranqueReceiver : BroadcastReceiver() {
                         "ya no programa avisos como alarmas) o fecha ya pasada " +
                         "(reprogramarla la haría sonar de inmediato)"
                 )
+                RegistroDiagnostico.registrar(
+                    context,
+                    "Sistema: alarma #${alarma.id} omitida (" +
+                        (if (alarma.id > OFFSET_RECORDATORIO_HEREDADO)
+                            "recordatorio antiguo" else "fecha ya pasada") + ")"
+                )
                 continue
             }
             try {
                 api.setAlarm(alarma)
+                RegistroDiagnostico.registrar(
+                    context,
+                    "Sistema: alarma #${alarma.id} reprogramada"
+                )
             } catch (e: Exception) {
                 Log.e(TAG, "No se pudo reprogramar la alarma ${alarma.id}", e)
+                RegistroDiagnostico.registrar(
+                    context,
+                    "⚠ ERROR: no se pudo reprogramar la alarma #${alarma.id} " +
+                        "(${e.javaClass.simpleName})"
+                )
             }
         }
     }

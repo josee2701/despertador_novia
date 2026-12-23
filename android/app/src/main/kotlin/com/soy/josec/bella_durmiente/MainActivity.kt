@@ -1,5 +1,6 @@
 package com.soy.josec.bella_durmiente
 
+import android.app.ActivityManager
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
@@ -90,11 +91,33 @@ class MainActivity : FlutterActivity() {
                     // BOOT_COMPLETED). No cuenta el tiempo en sueño profundo de
                     // forma idéntica entre versiones, pero un descenso siempre
                     // implica reinicio.
+                    // Por qué terminó el proceso las últimas veces (API 30+).
+                    "ultimosCierres" -> {
+                        try {
+                            result.success(ultimosCierres())
+                        } catch (e: Exception) {
+                            result.error("ultimosCierres", e.javaClass.simpleName, null)
+                        }
+                    }
                     "tiempoEncendidoMs" -> {
                         result.success(SystemClock.elapsedRealtime())
                     }
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    private fun ultimosCierres(): List<Map<String, Any?>> {
+        if (Build.VERSION.SDK_INT < 30) return emptyList()
+        val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        return am.getHistoricalProcessExitReasons(packageName, 0, 5).map {
+            mapOf(
+                "momento" to it.timestamp,
+                "motivo" to it.reason,
+                "estado" to it.status,
+                "importancia" to it.importance,
+                "descripcion" to it.description
+            )
+        }
     }
 }

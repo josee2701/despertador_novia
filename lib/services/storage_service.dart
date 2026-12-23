@@ -66,6 +66,17 @@ class StorageService {
     return prefs.getInt(claveUltimoUptime);
   }
 
+  /// Momento del último cierre de la app ya registrado, o null.
+  Future<int?> cargarUltimoCierre() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getInt(claveUltimoCierre);
+  }
+
+  Future<void> guardarUltimoCierre(int momentoMs) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(claveUltimoCierre, momentoMs);
+  }
+
   /// Marca el aviso de Inicio automático como atendido.
   Future<void> guardarAutostartAtendido() async {
     final prefs = await SharedPreferences.getInstance();
