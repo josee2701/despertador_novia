@@ -79,4 +79,91 @@ void main() {
     final contenido = await log.leerLog();
     expect(contenido.contains('evento 0'), isTrue);
   });
+
+  test('un archivo con UTF-8 inválido y sin salto final sigue sirviendo',
+      () async {
+    // Línea cortada a mitad de un carácter multibyte.
+    archivo.writeAsBytesSync([...'previo\ncortada '.codeUnits, 0xF0, 0x9F]);
+    final log = LogService.paraPruebas(archivo);
+
+    await log.registrar('nuevo');
+
+    final lineas = (await log.leerLog()).trim().split('\n');
+    expect(lineas, hasLength(3));
+    expect(lineas.first, 'previo');
+    expect(lineas.last, endsWith('] nuevo'));
+  });
+
+  test('recorta aunque haya bytes inválidos', () async {
+    archivo.writeAsBytesSync([0xFF, 0x0A]);
+    final log = LogService.paraPruebas(archivo);
+
+    for (var i = 0; i < 10; i++) {
+      await log.registrar('evento $i');
+    }
+
+    expect(log.recortesRealizados, greaterThan(0));
+    expect(await log.leerLog(), contains('evento 9'));
+  });
+
+  test('si el recorte no puede escribir el temporal, el registro queda entero',
+      () async {
+    Directory('${archivo.path}.tmp').createSync();
+    final log = LogService.paraPruebas(archivo);
+
+    for (var i = 0; i < 10; i++) {
+      await log.registrar('evento $i');
+    }
+
+    final contenido = await log.leerLog();
+    expect(contenido, contains('evento 0'));
+    expect(contenido, contains('evento 9'));
+  });
+
+  test('los errores idénticos seguidos se agrupan', () async {
+    final log = LogService.paraPruebas(archivo, maxLineas: 100);
+
+    for (var i = 0; i < 4; i++) {
+      await log.registrar('💥 ERROR: x');
+    }
+    await log.registrar('otra cosa');
+
+    final lineas = (await log.leerLog()).trim().split('\n');
+    expect(lineas, hasLength(3));
+    expect(lineas[1], startsWith('↑ repetido 3 veces más (última: '));
+    expect(lineas[2], endsWith('otra cosa'));
+  });
+
+  test('leer anota las repeticiones pendientes y se siguen contando', () async {
+    final log = LogService.paraPruebas(archivo, maxLineas: 100);
+    await log.registrar('💥 x');
+    await log.registrar('💥 x');
+
+    expect(await log.leerLog(), contains('↑ repetido 1 vez más'));
+    await log.registrar('💥 x');
+
+    final contenido = await log.leerLog();
+    expect('💥 x'.allMatches(contenido), hasLength(1));
+    expect('↑ repetido 1 vez más'.allMatches(contenido), hasLength(2));
+  });
+
+  test('los eventos que no son errores nunca se agrupan', () async {
+    final log = LogService.paraPruebas(archivo, maxLineas: 100);
+    await log.registrar('App abierta');
+    await log.registrar('App abierta');
+
+    expect('App abierta'.allMatches(await log.leerLog()), hasLength(2));
+  });
+
+  test('limpiar olvida el error repetido', () async {
+    final log = LogService.paraPruebas(archivo, maxLineas: 100);
+    await log.registrar('💥 x');
+    await log.registrar('💥 x');
+    await log.limpiar();
+    await log.registrar('💥 x');
+
+    final contenido = await log.leerLog();
+    expect(contenido, contains('💥 x'));
+    expect(contenido, isNot(contains('repetido')));
+  });
 }
