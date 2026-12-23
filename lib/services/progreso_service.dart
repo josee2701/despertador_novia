@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/progreso.dart';
@@ -15,6 +16,10 @@ class ProgresoService {
     : _reloj = reloj ?? DateTime.now;
 
   final DateTime Function() _reloj;
+
+  /// Sube con cada guardado del perfil o de un día, para que las pantallas
+  /// recarguen. [cargar] no lo toca: quien escucha llama a cargar.
+  static final ValueNotifier<int> cambios = ValueNotifier(0);
 
   /// Cola compartida por todas las instancias: cada operación es leer y
   /// reescribir, y dos a la vez se pisarían. `null` cuando está libre.
@@ -56,6 +61,7 @@ class ProgresoService {
       }
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(clavePerfil, jsonEncode(perfil.toJson()));
+      cambios.value++;
     });
   }
 
@@ -74,6 +80,7 @@ class ProgresoService {
       if (perfil == null) return;
       final registros = consolidar(perfil, datos.registros, ahora);
       await _guardarRegistros(anotar(perfil, registros, ahora));
+      cambios.value++;
     });
   }
 

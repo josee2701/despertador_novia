@@ -8,6 +8,7 @@ import '../presenters/alarmas_presenter.dart';
 import '../screens/pantalla_alarma_activa.dart';
 import '../screens/pantalla_diagnostico.dart';
 import '../screens/pantalla_perfil.dart';
+import '../screens/pantalla_progreso.dart';
 import '../services/app_open_ad_manager.dart';
 import '../widgets/banner_ad_widget.dart';
 import '../widgets/dialogo_alarma.dart';
@@ -395,6 +396,19 @@ class _PantallaAlarmasState extends State<PantallaAlarmas>
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.insights),
+            tooltip: 'Mi progreso',
+            iconSize: 26,
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => const PantallaProgreso(),
+                ),
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.person_outline),
             tooltip: 'Mi meta',

@@ -25,6 +25,17 @@ void main() {
     s = ProgresoService(reloj: () => DateTime(2026, 12, 21, 6, 30));
   });
 
+  test('cambios sube al guardar y anotar, no al cargar', () async {
+    final antes = ProgresoService.cambios.value;
+    await s.despertar(); // sin perfil no guarda nada
+    expect(ProgresoService.cambios.value, antes);
+    await s.guardarPerfil(_perfil());
+    await s.despertar();
+    await s.posposicion();
+    await s.cargar();
+    expect(ProgresoService.cambios.value, antes + 3);
+  });
+
   test('guardar y cargar devuelve el mismo perfil', () async {
     await s.guardarPerfil(_perfil());
     final datos = await s.cargar();

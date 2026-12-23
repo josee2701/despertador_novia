@@ -1,0 +1,121 @@
+import 'package:despertador_novia/models/progreso.dart';
+import 'package:despertador_novia/screens/pantalla_perfil.dart';
+import 'package:despertador_novia/screens/pantalla_progreso.dart';
+import 'package:despertador_novia/services/progreso_service.dart';
+import 'package:despertador_novia/utils/constantes.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'ayudas_progreso.dart';
+
+// Miércoles 23 de diciembre de 2026 a las 09:00.
+var _ahora = DateTime(2026, 12, 23, 9);
+DateTime _reloj() => _ahora;
+
+RegistroDia _dia(int dia, bool? cumplida, {(int, int)? a, int pospuso = 0}) =>
+    RegistroDia(
+      dia: DateTime(2026, 12, dia),
+      cumplida: cumplida,
+      despertar: a == null ? null : DateTime(2026, 12, dia, a.$1, a.$2),
+      posposiciones: pospuso,
+    );
+
+Future<void> _abrir(WidgetTester t, {double escala = 1}) async {
+  await t.pumpWidget(app(PantallaProgreso(reloj: _reloj), escala: escala));
+  await t.pumpAndSettle();
+}
+
+void main() {
+  setUp(() => _ahora = DateTime(2026, 12, 23, 9));
+
+  testWidgets('sin perfil ofrece crear la meta y la muestra al volver', (
+    t,
+  ) async {
+    guardado();
+    await _abrir(t);
+
+    await t.tap(find.text('Crear mi meta'));
+    await t.pumpAndSettle();
+    expect(find.byType(PantallaPerfil), findsOneWidget);
+    await t.ensureVisible(find.text('Guardar meta'));
+    await t.tap(find.text('Guardar meta'));
+    await t.pumpAndSettle();
+
+    expect(find.text('Crear mi meta'), findsNothing);
+    expect(find.text('Aún no hay días anotados'), findsOneWidget);
+    expect(find.textContaining('Hola'), findsNothing);
+  });
+
+  testWidgets('lista los días del más reciente al más antiguo', (t) async {
+    guardado(
+      perfil: perfilDePrueba(),
+      registros: [
+        _dia(21, true, a: (6, 52)),
+        _dia(22, false),
+        _dia(23, null, pospuso: 2),
+      ],
+    );
+    await _abrir(t);
+
+    expect(find.text('Hola, Ana'), findsOneWidget);
+    expect(find.text('Cumplida · 6:52 AM'), findsOneWidget);
+    expect(find.text('No cumplida · sin registro'), findsOneWidget);
+    expect(find.text('pendiente · pospuso 2'), findsOneWidget);
+    expect(
+      t.getTopLeft(find.text('Mié 23')).dy,
+      lessThan(t.getTopLeft(find.text('Lun 21')).dy),
+    );
+  });
+
+  testWidgets('el lápiz abre el perfil', (t) async {
+    guardado(perfil: perfilDePrueba());
+    await _abrir(t);
+    await t.tap(find.byTooltip('Editar mi meta'));
+    await t.pumpAndSettle();
+    expect(find.byType(PantallaPerfil), findsOneWidget);
+  });
+
+  testWidgets('se recarga cuando otra parte anota', (t) async {
+    guardado(perfil: perfilDePrueba());
+    _ahora = DateTime(2026, 12, 23, 6, 30);
+    await _abrir(t);
+    await ProgresoService(reloj: _reloj).despertar();
+    await t.pumpAndSettle();
+    expect(find.text('Cumplida · 6:30 AM'), findsOneWidget);
+  });
+
+  testWidgets('se recarga al volver a primer plano', (t) async {
+    guardado(perfil: perfilDePrueba());
+    await _abrir(t);
+    _ahora = DateTime(2026, 12, 24, 9);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pumpAndSettle();
+    expect(find.text('Mié 23'), findsOneWidget);
+  });
+
+  testWidgets('con datos dañados muestra el error y no escribe', (t) async {
+    SharedPreferences.setMockInitialValues({claveRegistros: 'basura'});
+    await _abrir(t);
+
+    expect(find.text('No se pudieron leer tus datos'), findsOneWidget);
+    expect(find.text('Crear mi meta'), findsNothing);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getKeys(), {claveRegistros});
+    expect(prefs.getString(claveRegistros), 'basura');
+  });
+
+  testWidgets('cabe en 320×568 con letra grande', (t) async {
+    pantallaPequena(t);
+    guardado(
+      perfil: perfilDePrueba(nombre: 'María de los Ángeles Fernández'),
+      registros: [
+        _dia(21, false, a: (10, 25), pospuso: 12),
+        _dia(22, true, a: (6, 52), pospuso: 3),
+      ],
+    );
+    _ahora = DateTime(2026, 12, 23, 6);
+    await _abrir(t, escala: 1.3);
+    expect(t.takeException(), isNull);
+  });
+}
