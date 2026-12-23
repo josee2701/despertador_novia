@@ -27,6 +27,7 @@ class _PantallaProgresoState extends State<PantallaProgreso>
   ({Perfil? perfil, List<RegistroDia> registros})? _datos;
   bool _error = false;
   bool _mes = false;
+  bool _anotando = false;
 
   @override
   void initState() {
@@ -60,6 +61,33 @@ class _PantallaProgresoState extends State<PantallaProgreso>
     } catch (_) {
       if (mounted) setState(() => _error = true);
     }
+  }
+
+  /// Hoy es día meta, sigue sin resultado y ya son las 3:00 o más.
+  bool _puedeAnotar() {
+    final perfil = _datos?.perfil;
+    if (perfil == null) return false;
+    final ahora = _reloj();
+    final hoy = DateTime(ahora.year, ahora.month, ahora.day);
+    final desde = perfil.desde;
+    return ahora.hour >= 3 &&
+        !hoy.isBefore(DateTime(desde.year, desde.month, desde.day)) &&
+        perfil.diasMeta.contains(hoy.weekday) &&
+        !_datos!.registros.any((r) => r.dia == hoy && r.cumplida != null);
+  }
+
+  Future<void> _despertar() async {
+    if (_anotando) return;
+    // La pantalla pudo quedar abierta de un día para otro.
+    if (!_puedeAnotar()) return _cargar();
+    setState(() => _anotando = true);
+    try {
+      await _servicio.despertar();
+      await _cargar();
+    } catch (_) {
+      if (mounted) avisarNoGuardado(context);
+    }
+    if (mounted) setState(() => _anotando = false);
   }
 
   void _abrirPerfil() {
@@ -98,7 +126,25 @@ class _PantallaProgresoState extends State<PantallaProgreso>
                   child: const Text('Crear mi meta'),
                 ),
               )
-            : _progreso(context, datos.perfil!, datos.registros),
+            : Column(
+                children: [
+                  Expanded(
+                    child: _progreso(context, datos.perfil!, datos.registros),
+                  ),
+                  if (_puedeAnotar())
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: _anotando ? null : _despertar,
+                          icon: const Icon(Icons.wb_sunny_outlined),
+                          label: const Text('Ya estoy despierto'),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
       ),
     );
   }

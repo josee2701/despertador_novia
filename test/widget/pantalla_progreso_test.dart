@@ -22,8 +22,24 @@ RegistroDia _dia(int dia, bool? cumplida, {(int, int)? a, int pospuso = 0}) =>
       posposiciones: pospuso,
     );
 
-Future<void> _abrir(WidgetTester t, {double escala = 1}) async {
-  await t.pumpWidget(app(PantallaProgreso(reloj: _reloj), escala: escala));
+class _NoAnota extends ProgresoService {
+  _NoAnota() : super(reloj: _reloj);
+
+  @override
+  Future<void> despertar() async => throw Exception('disco');
+}
+
+Future<void> _abrir(
+  WidgetTester t, {
+  double escala = 1,
+  ProgresoService? servicio,
+}) async {
+  await t.pumpWidget(
+    app(
+      PantallaProgreso(reloj: _reloj, servicio: servicio),
+      escala: escala,
+    ),
+  );
   await t.pumpAndSettle();
 }
 
@@ -136,6 +152,62 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Mar 5'), findsOneWidget);
     expect(find.text('1 cumplida'), findsOneWidget);
+  });
+
+  group('Ya estoy despierto', () {
+    final boton = find.text('Ya estoy despierto');
+
+    testWidgets('anota el día y el botón desaparece', (t) async {
+      guardado(perfil: perfilDePrueba());
+      _ahora = DateTime(2026, 12, 23, 6, 40);
+      await _abrir(t);
+
+      await t.tap(boton);
+      await t.pumpAndSettle();
+      expect(find.text('Cumplida · 6:40 AM'), findsOneWidget);
+      expect(boton, findsNothing);
+    });
+
+    testWidgets('no existe en día sin meta', (t) async {
+      guardado(perfil: perfilDePrueba(diasMeta: [1]));
+      await _abrir(t);
+      expect(boton, findsNothing);
+    });
+
+    testWidgets('no existe antes de las 3:00', (t) async {
+      guardado(perfil: perfilDePrueba());
+      _ahora = DateTime(2026, 12, 23, 2);
+      await _abrir(t);
+      expect(boton, findsNothing);
+    });
+
+    testWidgets('no existe si la meta empieza mañana', (t) async {
+      guardado(perfil: perfilDePrueba(desde: DateTime(2026, 12, 24)));
+      await _abrir(t);
+      expect(boton, findsNothing);
+    });
+
+    testWidgets('al pulsar usa la hora del momento', (t) async {
+      guardado(perfil: perfilDePrueba());
+      _ahora = DateTime(2026, 12, 23, 6);
+      await _abrir(t);
+      _ahora = DateTime(2026, 12, 23, 7, 30);
+      await t.tap(boton);
+      await t.pumpAndSettle();
+      expect(find.text('No cumplida · 7:30 AM'), findsOneWidget);
+    });
+
+    testWidgets('si falla, avisa y sigue ahí', (t) async {
+      guardado(perfil: perfilDePrueba());
+      await _abrir(t, servicio: _NoAnota());
+      await t.tap(boton);
+      await t.pumpAndSettle();
+      expect(
+        find.text('No se pudo guardar. Inténtalo de nuevo.'),
+        findsOneWidget,
+      );
+      expect(boton, findsOneWidget);
+    });
   });
 
   testWidgets('el lápiz abre el perfil', (t) async {
