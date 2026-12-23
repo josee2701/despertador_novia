@@ -1,6 +1,6 @@
 import 'dart:async';
-
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -603,13 +603,13 @@ class _PantallaAlarmasState extends State<PantallaAlarmas>
                     ),
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 124),
                     itemCount: alarmas.length,
                     itemBuilder: (context, index) {
                       final alarma = alarmas[index];
                       return TweenAnimationBuilder<double>(
                         tween: Tween(begin: 0.0, end: 1.0),
-                        duration: Duration(milliseconds: 300 + (index * 100)),
+                        duration: Duration(milliseconds: 300 + min(index, 5) * 100),
                         curve: Curves.easeOutCubic,
                         builder: (context, value, child) {
                           return Transform.translate(
@@ -648,7 +648,7 @@ class _PantallaAlarmasState extends State<PantallaAlarmas>
       // no lo tape. En escritorio no hay banner, así que sin desplazamiento.
       floatingActionButton: Padding(
         padding: EdgeInsets.only(
-          bottom: (Platform.isAndroid || Platform.isIOS) ? 24 : 0,
+          bottom: (Platform.isAndroid || Platform.isIOS) ? 48 : 0,
         ),
         child: _animarFAB && alarmas.isEmpty
             ? _FABAnimado(onTap: _agregarAlarma)
