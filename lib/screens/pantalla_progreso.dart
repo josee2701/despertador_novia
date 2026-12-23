@@ -228,6 +228,8 @@ class _PantallaProgresoState extends State<PantallaProgreso>
               ),
               const SizedBox(height: 12),
               SegmentedButton<_Filtro>(
+                // La marca partía "Semana" en dos líneas en móviles estrechos.
+                showSelectedIcon: false,
                 segments: const [
                   ButtonSegment(value: _Filtro.semana, label: Text('Semana')),
                   ButtonSegment(value: _Filtro.mes, label: Text('Mes')),
