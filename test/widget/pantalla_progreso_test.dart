@@ -80,8 +80,8 @@ void main() {
     expect(find.text('No cumplida · sin registro'), findsOneWidget);
     expect(find.text('pendiente · pospuso 2'), findsOneWidget);
     expect(
-      t.getTopLeft(find.text('Mié 23')).dy,
-      lessThan(t.getTopLeft(find.text('Lun 21')).dy),
+      t.getTopLeft(find.text('Mié 23/12')).dy,
+      lessThan(t.getTopLeft(find.text('Lun 21/12')).dy),
     );
   });
 
@@ -143,14 +143,32 @@ void main() {
     );
     await _abrir(t);
 
-    expect(find.text('Mar 5'), findsNothing);
+    expect(find.text('Mar 5/1'), findsNothing);
     expect(find.text('Aún no hay días anotados'), findsOneWidget);
     expect(find.text('0 cumplidas'), findsOneWidget);
     expect(find.text('—'), findsOneWidget);
 
     await t.tap(find.text('Mes'));
     await t.pumpAndSettle();
-    expect(find.text('Mar 5'), findsOneWidget);
+    expect(find.text('Mar 5/1'), findsOneWidget);
+    expect(find.text('1 cumplida'), findsOneWidget);
+  });
+
+  testWidgets('Todo muestra los meses anteriores', (t) async {
+    _ahora = DateTime(2027, 1, 25, 9);
+    guardado(
+      perfil: perfilDePrueba(desde: DateTime(2027, 1, 25)),
+      registros: [_dia(21, true)],
+    );
+    await _abrir(t);
+
+    await t.tap(find.text('Mes'));
+    await t.pumpAndSettle();
+    expect(find.text('Lun 21/12'), findsNothing);
+
+    await t.tap(find.text('Todo'));
+    await t.pumpAndSettle();
+    expect(find.text('Lun 21/12'), findsOneWidget);
     expect(find.text('1 cumplida'), findsOneWidget);
   });
 
@@ -233,7 +251,7 @@ void main() {
     _ahora = DateTime(2026, 12, 24, 9);
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await t.pumpAndSettle();
-    expect(find.text('Mié 23'), findsOneWidget);
+    expect(find.text('Mié 23/12'), findsOneWidget);
   });
 
   testWidgets('con datos dañados muestra el error y no escribe', (t) async {

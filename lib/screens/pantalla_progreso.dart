@@ -7,6 +7,8 @@ import '../utils/date_utils.dart';
 import '../utils/progreso.dart';
 import 'pantalla_perfil.dart';
 
+enum _Filtro { semana, mes, todo }
+
 /// Historial y resumen de la meta de despertar.
 class PantallaProgreso extends StatefulWidget {
   const PantallaProgreso({super.key, this.servicio, this.reloj});
@@ -26,7 +28,7 @@ class _PantallaProgresoState extends State<PantallaProgreso>
 
   ({Perfil? perfil, List<RegistroDia> registros})? _datos;
   bool _error = false;
-  bool _mes = false;
+  _Filtro _filtro = _Filtro.semana;
   bool _anotando = false;
 
   @override
@@ -155,14 +157,17 @@ class _PantallaProgresoState extends State<PantallaProgreso>
     List<RegistroDia> registros,
   ) {
     final hoy = _reloj();
-    // Semana: desde el lunes. Mes: desde el día 1.
-    final desde = DateTime(
-      hoy.year,
-      hoy.month,
-      _mes ? 1 : hoy.day - (hoy.weekday - 1),
-    );
+    final desde = switch (_filtro) {
+      _Filtro.semana => DateTime(
+        hoy.year,
+        hoy.month,
+        hoy.day - (hoy.weekday - 1),
+      ),
+      _Filtro.mes => DateTime(hoy.year, hoy.month),
+      _Filtro.todo => null,
+    };
     final dias = registros.reversed
-        .where((r) => !r.dia.isBefore(desde))
+        .where((r) => desde == null || !r.dia.isBefore(desde))
         .toList();
     final resumen = resumir(registros, desde: desde);
     final cerrados = resumen.cumplidas + resumen.noCumplidas;
@@ -194,13 +199,14 @@ class _PantallaProgresoState extends State<PantallaProgreso>
                 ],
               ),
               const SizedBox(height: 12),
-              SegmentedButton<bool>(
+              SegmentedButton<_Filtro>(
                 segments: const [
-                  ButtonSegment(value: false, label: Text('Semana')),
-                  ButtonSegment(value: true, label: Text('Mes')),
+                  ButtonSegment(value: _Filtro.semana, label: Text('Semana')),
+                  ButtonSegment(value: _Filtro.mes, label: Text('Mes')),
+                  ButtonSegment(value: _Filtro.todo, label: Text('Todo')),
                 ],
-                selected: {_mes},
-                onSelectionChanged: (s) => setState(() => _mes = s.first),
+                selected: {_filtro},
+                onSelectionChanged: (s) => setState(() => _filtro = s.first),
               ),
               const SizedBox(height: 12),
               Wrap(
@@ -328,7 +334,7 @@ class _FilaDia extends StatelessWidget {
     return ListTile(
       leading: Icon(icono, color: color),
       title: Text(
-        '${nombresDias[registro.dia.weekday - 1]} ${registro.dia.day}',
+        '${nombresDias[registro.dia.weekday - 1]} ${registro.dia.day}/${registro.dia.month}',
       ),
       subtitle: Text(detalle),
     );
