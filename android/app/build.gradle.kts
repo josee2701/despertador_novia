@@ -21,17 +21,15 @@ if (hayClaveDeFirma) {
 
 android {
     namespace = "com.soy.josec.bella_durmiente"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications y permission_handler exigen 37 para compilar.
+    // No cambia el comportamiento: eso lo decide targetSdk.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
     }
 
     defaultConfig {
@@ -93,6 +91,12 @@ if (!hayClaveDeFirma) {
                 )
             }
         }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
 }
 
 flutter {
