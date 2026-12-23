@@ -9,6 +9,7 @@ import 'package:despertador_novia/models/alarma.dart';
 import 'package:despertador_novia/presenters/alarmas_presenter.dart';
 import 'package:despertador_novia/services/alarm_service.dart';
 import 'package:despertador_novia/services/permission_service.dart';
+import 'package:despertador_novia/services/progreso_service.dart';
 import 'package:despertador_novia/services/recordatorio_service.dart';
 import 'package:despertador_novia/services/storage_service.dart';
 
@@ -207,6 +208,25 @@ class FakePermissionService extends PermissionService {
   Future<bool> abrirAutostartOEM() async => autostartSeAbre;
 }
 
+class FakeProgresoService extends ProgresoService {
+  int despertares = 0;
+  bool lanza = false;
+
+  /// Simula un guardado colgado que nunca termina.
+  bool cuelga = false;
+
+  Future<void> _anotar(void Function() contar) {
+    if (cuelga) return Completer<void>().future;
+    // TypeError no es Exception: el presenter tiene que atrapar ambos.
+    if (lanza) throw TypeError();
+    contar();
+    return Future.value();
+  }
+
+  @override
+  Future<void> despertar() => _anotar(() => despertares++);
+}
+
 class FakeView implements AlarmasView {
   int cargadasCount = 0;
   int agregadasCount = 0;
@@ -288,6 +308,7 @@ void main() {
   late FakeStorageService storage;
   late FakeRecordatorioService recordatorio;
   late List<String> eventosLog;
+  late FakeProgresoService progreso;
 
   setUp(() {
     view = FakeView();
@@ -295,6 +316,7 @@ void main() {
     storage = FakeStorageService();
     recordatorio = FakeRecordatorioService();
     eventosLog = [];
+    progreso = FakeProgresoService();
     // El presenter consulta WidgetsBinding.instance.lifecycleState para decidir
     // entre banner (app visible) y pantalla completa (app en segundo plano).
     // En el entorno de test ese valor es null por defecto: se fija a "resumed"
@@ -317,6 +339,7 @@ void main() {
       storageService: storage,
       permissionService: FakePermissionService(),
       recordatorioService: recordatorio,
+      progresoService: progreso,
       registro: eventosLog.add,
     );
     await presenter.iniciar();
@@ -509,6 +532,7 @@ void main() {
         storageService: storage,
         permissionService: FakePermissionService(),
         recordatorioService: recordatorio,
+        progresoService: progreso,
       );
       await presenter.iniciar();
 
@@ -600,6 +624,45 @@ void main() {
 
       expect(presenter.alarmas.first.activa, isTrue);
       expect(alarm.programadas.map((a) => a.id), contains(1));
+    });
+  });
+
+  group('anotar el progreso', () {
+    test('detenerAlarma anota un despertar', () async {
+      await arrancar(alarmas: [_alarmaSimple(id: 1)]);
+
+      await presenter.detenerAlarma(presenter.alarmas.first);
+
+      expect(progreso.despertares, 1);
+    });
+
+    test('cerrarConConfirmacion todavía no es un despertar', () async {
+      await arrancar(alarmas: [_alarmaSimple(id: 1)]);
+
+      await presenter.cerrarConConfirmacion(presenter.alarmas.first);
+
+      expect(progreso.despertares, 0);
+    });
+
+    test('si el guardado falla, la alarma recurrente queda programada', () async {
+      await arrancar(alarmas: [_alarmaSimple(id: 1, diasSemana: [1, 2, 3, 4, 5])]);
+      alarm.programadas.clear();
+      progreso.lanza = true;
+
+      await presenter.detenerAlarma(presenter.alarmas.first);
+
+      expect(alarm.programadas.map((a) => a.id), contains(1));
+      expect(view.actualizadasCount, 1);
+      expect(eventosLog.any((l) => l.contains('progreso')), isTrue);
+    });
+
+    test('un guardado colgado no bloquea la vista', () async {
+      await arrancar(alarmas: [_alarmaSimple(id: 1)]);
+      progreso.cuelga = true;
+
+      await presenter.detenerAlarma(presenter.alarmas.first);
+
+      expect(view.actualizadasCount, 1);
     });
   });
 
@@ -822,6 +885,7 @@ void main() {
         storageService: storage,
         permissionService: FakePermissionService(),
         recordatorioService: recordatorio,
+        progresoService: progreso,
         registro: eventosLog.add,
       );
 
@@ -1131,6 +1195,7 @@ void main() {
         storageService: storage,
         permissionService: FakePermissionService(),
         recordatorioService: recordatorio,
+        progresoService: progreso,
         registro: eventosLog.add,
       );
 
@@ -1222,6 +1287,7 @@ void main() {
         storageService: storage,
         permissionService: permisos,
         recordatorioService: recordatorio,
+        progresoService: progreso,
         registro: eventosLog.add,
       );
       await presenter.iniciar();
@@ -1376,6 +1442,7 @@ void main() {
         storageService: storage,
         permissionService: permisos,
         recordatorioService: recordatorio,
+        progresoService: progreso,
         registro: eventosLog.add,
       );
       await presenter.iniciar();
@@ -1393,6 +1460,7 @@ void main() {
         storageService: storage,
         permissionService: permisos,
         recordatorioService: recordatorio,
+        progresoService: progreso,
         registro: eventosLog.add,
       );
       await presenter.iniciar();
@@ -1414,6 +1482,7 @@ void main() {
         storageService: storage,
         permissionService: permisos,
         recordatorioService: recordatorio,
+        progresoService: progreso,
         registro: eventosLog.add,
       );
       await presenter.iniciar();
@@ -1438,6 +1507,7 @@ void main() {
         storageService: storage,
         permissionService: permisos,
         recordatorioService: recordatorio,
+        progresoService: progreso,
         registro: eventosLog.add,
       );
 
@@ -1460,6 +1530,7 @@ void main() {
         storageService: storage,
         permissionService: permisos,
         recordatorioService: recordatorio,
+        progresoService: progreso,
         registro: eventosLog.add,
       );
 
@@ -1490,6 +1561,7 @@ void main() {
         storageService: storage,
         permissionService: FakePermissionService(),
         recordatorioService: recordatorio,
+        progresoService: progreso,
         registro: eventosLog.add,
       );
       await presenter.iniciar();
@@ -1677,6 +1749,7 @@ void main() {
         storageService: storage,
         permissionService: permisos,
         recordatorioService: recordatorio,
+        progresoService: progreso,
         registro: eventosLog.add,
       );
       int? auditoriasDuranteIniciar;
@@ -1714,6 +1787,7 @@ void main() {
         storageService: storage,
         permissionService: permisos,
         recordatorioService: recordatorio,
+        progresoService: progreso,
         registro: eventosLog.add,
       );
       bool? pendienteJustoDespues;
@@ -1754,6 +1828,7 @@ void main() {
         storageService: storage,
         permissionService: permisos,
         recordatorioService: recordatorio,
+        progresoService: progreso,
         registro: eventosLog.add,
       );
 
@@ -1802,6 +1877,7 @@ void main() {
         storageService: storage,
         permissionService: permisos,
         recordatorioService: recordatorio,
+        progresoService: progreso,
         registro: eventosLog.add,
       );
       await presenter.iniciar();

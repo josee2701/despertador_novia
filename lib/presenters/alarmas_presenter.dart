@@ -9,6 +9,7 @@ import '../models/alarma.dart';
 import '../services/alarm_service.dart';
 import '../services/log_service.dart';
 import '../services/permission_service.dart';
+import '../services/progreso_service.dart';
 import '../services/recordatorio_service.dart';
 import '../services/storage_service.dart';
 import '../utils/date_utils.dart';
@@ -46,6 +47,7 @@ class AlarmasPresenter {
   final StorageService _storageService;
   final PermissionService _permissionService;
   final RecordatorioService _recordatorioService;
+  final ProgresoService _progresoService;
 
   List<Alarma> _alarmas = [];
   int _nextId = 1;
@@ -142,12 +144,14 @@ class AlarmasPresenter {
     StorageService? storageService,
     PermissionService? permissionService,
     RecordatorioService? recordatorioService,
+    ProgresoService? progresoService,
     void Function(String evento)? registro,
   })  : _view = view,
         _alarmService = alarmService ?? AlarmService(),
         _storageService = storageService ?? StorageService(),
         _permissionService = permissionService ?? PermissionService(),
         _recordatorioService = recordatorioService ?? RecordatorioService(),
+        _progresoService = progresoService ?? ProgresoService(),
         _registro = registro ??
             ((evento) => unawaited(LogService.instancia.registrar(evento)));
 
@@ -1092,11 +1096,22 @@ class AlarmasPresenter {
       await _guardarAlarmas();
       _alarmaSonando = null;
       _alertaEnPantalla = false;
+      await _anotarProgreso(_progresoService.despertar);
       _view.onAlarmaActualizada();
     } finally {
       Future.delayed(const Duration(milliseconds: 500), () {
         _idsEnDetencion.remove(alarma.id);
       });
+    }
+  }
+
+  /// Anota en el progreso sin que un fallo afecte a la alarma, ya reprogramada.
+  Future<void> _anotarProgreso(Future<void> Function() anotar) async {
+    try {
+      await anotar().timeout(const Duration(seconds: 2));
+    } catch (e) {
+      // Solo el tipo: el mensaje puede citar los datos guardados (el nombre).
+      _log('⚠ ERROR al anotar el progreso: ${e.runtimeType}');
     }
   }
 
