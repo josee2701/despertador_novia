@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:flutter/services.dart';
 import 'package:alarm/alarm.dart';
 import 'package:despertador_novia/models/alarma.dart';
 import 'package:despertador_novia/services/alarm_service.dart';
@@ -36,5 +39,16 @@ void main() {
       '⚠ Alarma #3 NO SONÓ (23/12 6:30 AM): '
       'el teléfono estaba apagado a esa hora',
     );
+  });
+
+  test('el sonido va dentro de la app, es un WAV y dura más de 10 s', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final c = AlarmService(registro: (_) {}).crearConfiguracion(
+      Alarma(id: 1, etiqueta: 'A', hora: DateTime(2030)),
+    );
+    final wav = await rootBundle.load(c.assetAudioPath!);
+    expect(String.fromCharCodes(wav.buffer.asUint8List(0, 4)), 'RIFF');
+    final bytesPorSegundo = wav.getUint32(28, Endian.little);
+    expect(wav.lengthInBytes / bytesPorSegundo, greaterThan(10));
   });
 }

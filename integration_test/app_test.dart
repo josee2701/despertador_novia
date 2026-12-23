@@ -6,7 +6,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:despertador_novia/main.dart' as app;
-import 'package:despertador_novia/services/audio_service.dart';
 
 // Flag por test: se resetea manualmente via setUp en cada grupo.
 bool _surfaceConvertidaEnTest = false;
@@ -32,10 +31,6 @@ Future<void> tomarScreenshot(
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-
-  setUpAll(() async {
-    await AudioService().prepararSonido();
-  });
 
   // Resetear el flag antes de cada test para que convertFlutterSurfaceToImage()
   // se llame una sola vez por test (el binding lo revierte automáticamente al terminar).

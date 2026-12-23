@@ -7,13 +7,11 @@ import 'package:despertador_novia/models/alarma.dart';
 import 'package:despertador_novia/models/progreso.dart';
 import 'package:despertador_novia/presenters/alarmas_presenter.dart';
 import 'package:despertador_novia/screens/pantalla_progreso.dart';
-import 'package:despertador_novia/services/audio_service.dart';
 import 'package:despertador_novia/services/log_service.dart';
 import 'package:despertador_novia/services/progreso_service.dart';
 import 'package:despertador_novia/utils/constantes.dart';
 import 'package:despertador_novia/utils/progreso.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../unit/presenter_test.dart'
@@ -216,26 +214,6 @@ void main() {
     expect(presenter.alarmas.map((a) => a.id), ids);
     expect(presenter.alarmas.every((a) => a.activa && !a.pospuesta), isTrue);
     expect(alarmas.programadas.map((a) => a.id).toList()..sort(), ids);
-  });
-
-  test('AudioService: generar el WAV', () async {
-    final dir = Directory.systemTemp.createTempSync('wav');
-    const canal = MethodChannel('plugins.flutter.io/path_provider');
-    final mensajero =
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    mensajero.setMockMethodCallHandler(canal, (_) async => dir.path);
-    addTearDown(() async {
-      await LogService.instancia.leerLog(); // Espera la escritura pendiente.
-      mensajero.setMockMethodCallHandler(canal, null);
-      dir.deleteSync(recursive: true);
-    });
-
-    final s = Stopwatch()..start();
-    await AudioService().prepararSonido();
-    _medido('AudioService: generar y escribir el WAV', s, 500);
-
-    // Cabecera de 44 bytes + 3 s de PCM mono de 16 bits a 44,1 kHz.
-    expect(File('${dir.path}/$archivoSonido').lengthSync(), 44 + 44100 * 3 * 2);
   });
 
   testWidgets('PantallaProgreso con 400 días en Todo', (t) async {

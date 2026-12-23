@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'screens/pantalla_alarmas.dart';
-import 'services/audio_service.dart';
 import 'services/log_service.dart';
 
 /// Punto de entrada de la aplicación.
@@ -16,7 +15,7 @@ import 'services/log_service.dart';
 /// - Genera el archivo de audio de la alarma
 /// - Configura Flutter bindings
 /// - Inicializa el SDK de anuncios móviles
-void main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
   _configurarCapturaDeErrores();
@@ -29,9 +28,6 @@ void main() async {
 
   // Inicializar SDK de anuncios (no bloqueante)
   unawaited(MobileAds.instance.initialize());
-
-  // Preparar el sonido de alarma antes de iniciar la UI
-  await AudioService().prepararSonido();
 
   runApp(const MiDespertadorApp());
 }

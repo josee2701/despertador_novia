@@ -1,5 +1,7 @@
-/// Nombre del archivo de audio generado localmente para la alarma.
-const archivoSonido = 'alarma_limpieza.wav';
+/// Sonido de la alarma, dentro de la app (lo crea tool/generar_sonido.py).
+/// Las versiones anteriores a la 1.7 dejaron `alarma_limpieza.wav` en el
+/// teléfono: no borrarlo, lo usan las alarmas aún no reprogramadas.
+const archivoSonido = 'assets/alarma.wav';
 
 /// Nombres cortos de los días de la semana.
 /// Índice 0 = Lunes (1 en DateTime.weekday), índice 6 = Domingo (7).
