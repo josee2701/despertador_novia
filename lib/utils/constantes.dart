@@ -14,6 +14,9 @@ const claveNextId = 'nextId';
 /// las alarmas pudieron perderse si el OEM no entregó BOOT_COMPLETED.
 const claveUltimoUptime = 'ultimoUptimeMs';
 
+/// Momento (ms) del último cierre de la app ya anotado en el registro.
+const claveUltimoCierre = 'ultimoCierreMs';
+
 /// Canal de notificaciones del aviso "tu alarma suena en 30 minutos".
 /// Silencioso a propósito: dispara de madrugada y no debe despertar a nadie.
 const canalRecordatorios = 'recordatorios';
@@ -28,3 +31,7 @@ const claveAutostartAtendido = 'autostartAtendido';
 /// Vacío = el anuncio de apertura queda desactivado (comportamiento seguro).
 /// Rellenar con el ID real creado en la consola de AdMob.
 const idAppOpenAdAndroid = 'ca-app-pub-6637517205793062/1438450532';
+
+/// Perfil y registro diario de la meta de despertar (cada uno, un JSON).
+const clavePerfil = 'perfil';
+const claveRegistros = 'registrosDia';

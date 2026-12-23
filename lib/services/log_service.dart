@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -17,7 +18,7 @@ import 'package:path_provider/path_provider.dart';
 ///
 /// Es un singleton: usar [LogService.instancia].
 class LogService {
-  LogService._({int maxLineas = 600, int margenRecorte = 100})
+  LogService._({int maxLineas = 1000, int margenRecorte = 100})
       : _maxLineas = maxLineas,
         _margenRecorte = margenRecorte;
 
@@ -61,6 +62,12 @@ class LogService {
 
   File? _archivo;
 
+  /// Último evento escrito y repeticiones de ese error aún sin anotar: un fallo
+  /// de dibujo por fotograma borraría del registro todo lo útil.
+  String? _ultimoEvento;
+  int _repetidas = 0;
+  String _marcaRepetida = '';
+
   /// Cola que serializa todas las operaciones de E/S sobre el archivo.
   ///
   /// Sin esto, varios [registrar] concurrentes (p. ej. fallos de anuncios cada
@@ -89,12 +96,23 @@ class LogService {
     if (!await archivo.exists()) {
       await archivo.create(recursive: true);
     }
+    // Si el sistema mató la app a mitad de una escritura, se cierra la línea
+    // cortada para que la siguiente no se le pegue.
+    final bytes = await archivo.readAsBytes();
+    if (bytes.isNotEmpty && bytes.last != 0x0A) {
+      await archivo.writeAsString('\n', mode: FileMode.append, flush: true);
+    }
     // Conteo inicial una sola vez; luego se mantiene en memoria.
-    _lineasEstimadas = (await archivo.readAsLines()).length;
+    _lineasEstimadas = LineSplitter.split(_decodificar(bytes)).length;
     _archivo = archivo;
     _inicializado = true;
     return archivo;
   }
+
+  /// Tolera bytes inválidos (línea cortada a mitad de un carácter): sin esto la
+  /// lectura lanza siempre y no se vuelve a registrar nada.
+  String _decodificar(List<int> bytes) =>
+      utf8.decode(bytes, allowMalformed: true);
 
   String _marcaTiempo() {
     final ahora = DateTime.now();
@@ -108,35 +126,64 @@ class LogService {
   }
 
   /// Registra un [evento] con marca de tiempo. Nunca lanza excepciones.
+  ///
+  /// Un error ('💥') idéntico al último evento escrito solo se cuenta.
   Future<void> registrar(String evento) {
-    final linea = '[${_marcaTiempo()}] $evento';
+    final marca = _marcaTiempo();
+    final linea = '[$marca] $evento';
     debugPrint('DIAG: $linea');
     return _encolar(() async {
       try {
         final archivo = await _obtenerArchivo();
-        // flush:true por durabilidad: el diagnóstico debe sobrevivir a que el OS
-        // mate el proceso justo tras un evento crítico (la última línea importa).
-        await archivo.writeAsString('$linea\n',
-            mode: FileMode.append, flush: true);
-        _lineasEstimadas++;
-        // Recorte POR LOTES: solo cuando se supera el máximo + margen, evitando
-        // releer todo el archivo en cada escritura.
-        if (_lineasEstimadas > _maxLineas + _margenRecorte) {
-          await _recortar(archivo);
+        if (evento.startsWith('💥') && evento == _ultimoEvento) {
+          _repetidas++;
+          _marcaRepetida = marca;
+          return;
         }
+        await _anotarRepetidas(archivo);
+        await _escribir(archivo, linea);
+        _ultimoEvento = evento;
       } catch (e) {
         debugPrint('LogService.registrar error: $e');
       }
     });
   }
 
+  Future<void> _anotarRepetidas(File archivo) async {
+    if (_repetidas == 0) return;
+    await _escribir(
+        archivo,
+        '↑ repetido $_repetidas ${_repetidas == 1 ? "vez" : "veces"} más '
+        '(última: $_marcaRepetida)');
+    _repetidas = 0;
+  }
+
+  Future<void> _escribir(File archivo, String linea) async {
+    // flush:true por durabilidad: el diagnóstico debe sobrevivir a que el OS
+    // mate el proceso justo tras un evento crítico (la última línea importa).
+    await archivo.writeAsString('$linea\n',
+        mode: FileMode.append, flush: true);
+    _lineasEstimadas++;
+    // Recorte POR LOTES: solo cuando se supera el máximo + margen, evitando
+    // releer todo el archivo en cada escritura.
+    if (_lineasEstimadas > _maxLineas + _margenRecorte) {
+      await _recortar(archivo);
+    }
+  }
+
   /// Conserva solo las [_maxLineas] más recientes y actualiza el conteo.
   Future<void> _recortar(File archivo) async {
     try {
-      final lineas = await archivo.readAsLines();
+      final lineas = LineSplitter.split(
+              _decodificar(await archivo.readAsBytes()))
+          .toList();
       if (lineas.length > _maxLineas) {
         final recortadas = lineas.sublist(lineas.length - _maxLineas);
-        await archivo.writeAsString('${recortadas.join('\n')}\n');
+        // Temporal + renombrado: una muerte a mitad no pierde el registro.
+        final temporal = File('${archivo.path}.tmp');
+        await temporal.writeAsString('${recortadas.join('\n')}\n',
+            flush: true);
+        await temporal.rename(archivo.path);
         _lineasEstimadas = recortadas.length;
         _recortesRealizados++;
       }
@@ -150,7 +197,8 @@ class LogService {
     return _encolar(() async {
       try {
         final archivo = await _obtenerArchivo();
-        final contenido = await archivo.readAsString();
+        await _anotarRepetidas(archivo);
+        final contenido = _decodificar(await archivo.readAsBytes());
         return contenido.trim().isEmpty
             ? 'Sin eventos registrados todavía.'
             : contenido;
@@ -167,6 +215,8 @@ class LogService {
         final archivo = await _obtenerArchivo();
         await archivo.writeAsString('');
         _lineasEstimadas = 0;
+        _ultimoEvento = null;
+        _repetidas = 0;
       } catch (e) {
         debugPrint('LogService.limpiar error: $e');
       }

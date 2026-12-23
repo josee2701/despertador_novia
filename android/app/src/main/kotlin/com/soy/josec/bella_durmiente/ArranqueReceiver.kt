@@ -14,7 +14,10 @@ import com.gdelataillade.alarm.services.AlarmStorage
  * MIUI y HONOR no siempre entregan cuando el arranque es "rápido". Sin esto,
  * las alarmas se pierden en silencio tras reiniciar el teléfono.
  *
- * Depende de clases internas de `alarm` 5.2.1: revisar si se sube de versión.
+ * BOOT_COMPLETED solo se anota en el registro (de reprogramar se encarga el
+ * package): si tras un reinicio falta esa línea, el fabricante bloqueó la app.
+ *
+ * Depende de clases internas de `alarm` 5.15.0: revisar si se sube de versión.
  */
 class ArranqueReceiver : BroadcastReceiver() {
     companion object {
@@ -45,6 +48,10 @@ class ArranqueReceiver : BroadcastReceiver() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+            RegistroDiagnostico.registrar(context, "Sistema: teléfono encendido")
+            return
+        }
         if (intent.action !in ACCIONES) return
 
         // AlarmStorage usa runBlocking sobre DataStore, tanto al leer como al
@@ -54,11 +61,16 @@ class ArranqueReceiver : BroadcastReceiver() {
         // manteniendo vivo el proceso hasta llamar a finish().
         val pendiente = goAsync()
         val accion = intent.action
+        RegistroDiagnostico.registrar(context, "Sistema: recibido $accion")
         Thread {
             try {
                 reprogramarAlarmas(context, accion)
             } catch (e: Exception) {
                 Log.e(TAG, "Fallo al reprogramar tras $accion", e)
+                RegistroDiagnostico.registrar(
+                    context,
+                    "⚠ ERROR al reprogramar tras $accion: ${e.javaClass.simpleName}"
+                )
             } finally {
                 // Debe liberarse en TODOS los caminos, también en el de error:
                 // un PendingResult sin finish() deja el proceso retenido.
@@ -72,10 +84,19 @@ class ArranqueReceiver : BroadcastReceiver() {
             AlarmStorage(context).getSavedAlarms()
         } catch (e: Exception) {
             Log.e(TAG, "No se pudieron leer las alarmas guardadas", e)
+            RegistroDiagnostico.registrar(
+                context,
+                "⚠ ERROR: no se pudieron leer las alarmas guardadas " +
+                    "(${e.javaClass.simpleName})"
+            )
             return
         }
 
         Log.i(TAG, "Revisando ${alarmas.size} alarma(s) guardada(s) tras $accion")
+        RegistroDiagnostico.registrar(
+            context,
+            "Sistema: revisando ${alarmas.size} alarma(s) guardada(s)"
+        )
 
         val ahora = System.currentTimeMillis()
         val api = AlarmApiImpl(context)
@@ -87,12 +108,28 @@ class ArranqueReceiver : BroadcastReceiver() {
                         "ya no programa avisos como alarmas) o fecha ya pasada " +
                         "(reprogramarla la haría sonar de inmediato)"
                 )
+                RegistroDiagnostico.registrar(
+                    context,
+                    "Sistema: alarma #${alarma.id} omitida (" +
+                        (if (alarma.id > OFFSET_RECORDATORIO_HEREDADO)
+                            "recordatorio antiguo" else "fecha ya pasada") + ")"
+                )
                 continue
             }
             try {
-                api.setAlarm(alarma)
+                val lista = api.setAlarm(alarma)
+                RegistroDiagnostico.registrar(
+                    context,
+                    if (lista) "Sistema: alarma #${alarma.id} reprogramada"
+                    else "⚠ ERROR: el sistema no aceptó la alarma #${alarma.id}"
+                )
             } catch (e: Exception) {
                 Log.e(TAG, "No se pudo reprogramar la alarma ${alarma.id}", e)
+                RegistroDiagnostico.registrar(
+                    context,
+                    "⚠ ERROR: no se pudo reprogramar la alarma #${alarma.id} " +
+                        "(${e.javaClass.simpleName})"
+                )
             }
         }
     }

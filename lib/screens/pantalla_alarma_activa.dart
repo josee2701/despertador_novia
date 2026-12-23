@@ -289,7 +289,10 @@ class _CountdownWidget extends StatelessWidget {
     return Column(
       children: [
         Text(
-          esConfirmacion ? '¡Confirma que estás despierto!' : '¡Alarma detenida!',
+          esConfirmacion
+              ? '¡Alarma apagada!'
+              : '¡Casi! Volverá a sonar en 30 segundos',
+          textAlign: TextAlign.center,
           style: TextStyle(
             color: Colors.green.withValues(alpha: 0.9),
             fontSize: 20,
@@ -330,7 +333,7 @@ class _CountdownWidget extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          esConfirmacion ? '¡Buenos días!' : 'Sonando por última vez...',
+          esConfirmacion ? '¡Buenos días!' : 'Así confirmas que estás despierto',
           style: TextStyle(
             color: Colors.white.withValues(alpha: 0.4),
             fontSize: 13,

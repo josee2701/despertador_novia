@@ -1,9 +1,13 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:do_not_disturb/do_not_disturb.dart';
+
+import '../utils/cierres.dart';
+import 'log_service.dart';
 
 /// Servicio encargado de verificar y solicitar permisos del sistema.
 ///
@@ -23,6 +27,11 @@ class PermissionService {
     'xiaomi', 'redmi', 'poco', 'huawei', 'honor',
     'oppo', 'vivo', 'realme', 'oneplus', 'meizu',
   };
+
+  void _registrarFallo(String operacion, PlatformException e) {
+    unawaited(LogService.instancia
+        .registrar('⚠ ERROR al $operacion: ${e.code}'));
+  }
 
   /// Comprueba si la app tiene permiso para programar alarmas exactas.
   ///
@@ -101,7 +110,8 @@ class PermissionService {
       return await _canalSistema
               .invokeMethod<bool>('puedeUsarFullScreenIntent') ??
           true;
-    } on PlatformException {
+    } on PlatformException catch (e) {
+      _registrarFallo('consultar la pantalla completa', e);
       return true; // No bloquear si el canal falla.
     }
   }
@@ -111,7 +121,8 @@ class PermissionService {
     if (!Platform.isAndroid) return;
     try {
       await _canalSistema.invokeMethod('abrirAjustesFullScreenIntent');
-    } on PlatformException {
+    } on PlatformException catch (e) {
+      _registrarFallo('abrir el ajuste de pantalla completa', e);
       await openAppSettings(); // Fallback a ajustes de la app.
     }
   }
@@ -130,7 +141,8 @@ class PermissionService {
     try {
       return await _canalSistema.invokeMethod<bool>('abrirAutostartOEM') ??
           false;
-    } on PlatformException {
+    } on PlatformException catch (e) {
+      _registrarFallo('abrir el Inicio automático', e);
       await openAppSettings();
       return false;
     }
@@ -145,8 +157,31 @@ class PermissionService {
     if (!Platform.isAndroid) return null;
     try {
       return await _canalSistema.invokeMethod<int>('tiempoEncendidoMs');
-    } on PlatformException {
+    } on PlatformException catch (e) {
+      _registrarFallo('leer el tiempo de encendido', e);
       return null;
+    }
+  }
+
+  /// Por qué terminó la app las últimas veces. Vacío fuera de Android, antes
+  /// de Android 11 o si la consulta falla.
+  Future<List<CierreApp>> ultimosCierres() async {
+    if (!Platform.isAndroid) return const [];
+    try {
+      final lista = await _canalSistema
+          .invokeListMethod<Map<Object?, Object?>>('ultimosCierres');
+      return [
+        for (final c in lista ?? const <Map<Object?, Object?>>[])
+          (
+            momento: c['momento'] as int,
+            motivo: c['motivo'] as int,
+            estado: c['estado'] as int,
+            descripcion: c['descripcion'] as String?,
+          ),
+      ];
+    } on PlatformException catch (e) {
+      _registrarFallo('consultar los cierres anteriores', e);
+      return const [];
     }
   }
 
@@ -157,7 +192,8 @@ class PermissionService {
     try {
       final info = await DeviceInfoPlugin().androidInfo;
       return _fabricantesAgresivos.contains(info.manufacturer.toLowerCase());
-    } on PlatformException {
+    } on PlatformException catch (e) {
+      _registrarFallo('identificar el fabricante', e);
       return false;
     }
   }
@@ -171,7 +207,8 @@ class PermissionService {
       final info = await DeviceInfoPlugin().androidInfo;
       return '${info.manufacturer} ${info.model} '
           '— Android ${info.version.release} (SDK ${info.version.sdkInt})';
-    } on PlatformException {
+    } on PlatformException catch (e) {
+      _registrarFallo('leer el modelo del dispositivo', e);
       return 'Android (desconocido)';
     }
   }

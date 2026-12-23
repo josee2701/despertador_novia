@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_descripcion">Tu próxima alarma y los días que has cumplido tu meta</string>
+    <string name="widget_abre">Abre la app para ver tus datos</string>
+</resources>

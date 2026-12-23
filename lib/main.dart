@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
@@ -45,18 +46,24 @@ void _configurarCapturaDeErrores() {
     manejadorPrevio?.call(details); // Mantiene la consola roja en debug.
     final lib = details.library == null ? '' : ' [${details.library}]';
     unawaited(LogService.instancia.registrar(
-      '💥 ERROR$lib: ${details.exceptionAsString()}',
+      '💥 ERROR$lib: ${details.exceptionAsString()}${_traza(details.stack)}',
     ));
   };
 
   // Errores asíncronos no capturados (fuera del árbol de widgets).
   WidgetsBinding.instance.platformDispatcher.onError = (error, stack) {
     unawaited(
-      LogService.instancia.registrar('💥 ERROR no controlado: $error'),
+      LogService.instancia
+          .registrar('💥 ERROR no controlado: $error${_traza(stack)}'),
     );
     return false; // Deja que el sistema también lo procese.
   };
 }
+
+/// Primeras líneas de la traza, en una sola línea del registro.
+String _traza(StackTrace? traza) => traza == null
+    ? ''
+    : ' | ${traza.toString().trim().split('\n').take(6).join(' | ')}';
 
 /// Widget raíz de la aplicación.
 ///
@@ -67,12 +74,23 @@ class MiDespertadorApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final esquema = ColorScheme.fromSeed(seedColor: const Color(0xFF1565C0));
     return MaterialApp(
       title: 'Mi Despertador',
       debugShowCheckedModeBanner: false,
+      // Siempre en español. La variante US es la que usa AM/PM en el selector
+      // de hora, como el resto de la app.
+      locale: const Locale('es', 'US'),
+      supportedLocales: const [Locale('es', 'US')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1565C0)),
+        colorScheme: esquema,
+        appBarTheme: AppBarTheme(
+          backgroundColor: esquema.primary,
+          foregroundColor: esquema.onPrimary,
+          elevation: 0,
+        ),
       ),
       home: const PantallaAlarmas(),
     );

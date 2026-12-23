@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,10 +9,13 @@ import '../models/alarma.dart';
 import '../presenters/alarmas_presenter.dart';
 import '../screens/pantalla_alarma_activa.dart';
 import '../screens/pantalla_diagnostico.dart';
+import '../screens/pantalla_perfil.dart';
+import '../services/log_service.dart';
 import '../services/app_open_ad_manager.dart';
 import '../widgets/banner_ad_widget.dart';
 import '../widgets/dialogo_alarma.dart';
 import '../widgets/tarjeta_alarma.dart';
+import '../widgets/tarjeta_progreso.dart';
 
 /// Pantalla principal de la app — Vista del patrón MVP.
 ///
@@ -48,7 +53,8 @@ class _PantallaAlarmasState extends State<PantallaAlarmas>
     WidgetsBinding.instance.addObserver(this);
     _presenter = AlarmasPresenter(view: this);
     _presenter.iniciar().catchError((Object e, StackTrace s) {
-      debugPrint('Error al iniciar presenter: $e');
+      unawaited(LogService.instancia
+          .registrar('⚠ ERROR al iniciar la pantalla principal: $e'));
     });
 
     // Anuncio de apertura: precarga uno (solo tiene efecto en móvil).
@@ -97,6 +103,7 @@ class _PantallaAlarmasState extends State<PantallaAlarmas>
       // Pausar el reloj en segundo plano para no gastar CPU en algo invisible.
       // No se pausa en inactive/hidden para evitar parpadeos en transiciones.
       _presenter.pausarTimer();
+      unawaited(LogService.instancia.registrar('App en segundo plano'));
       // Marca que la app estuvo en segundo plano: habilita el resume caliente
       // del anuncio (evita mostrarlo en arranque en frío / apertura por alarma).
       _appOpenAd.marcarEnPausa();
@@ -185,6 +192,13 @@ class _PantallaAlarmasState extends State<PantallaAlarmas>
   @override
   void onAlarmaSonandoEnForeground(Alarma alarma) {
     if (!mounted) return;
+    // Con otra pantalla o diálogo encima, el banner quedaría tapado: se muestra
+    // la pantalla completa y no se deja ningún banner pintado debajo.
+    if (ModalRoute.of(context)?.isCurrent == false) {
+      setState(() => _alarmaRinging = null);
+      _presenter.mostrarPantallaAlarmaDesdeBanner(alarma);
+      return;
+    }
     setState(() => _alarmaRinging = alarma);
   }
 
@@ -221,8 +235,7 @@ class _PantallaAlarmasState extends State<PantallaAlarmas>
         alarma: alarma,
         onGuardar: (hora, minuto, etiqueta, dias) async {
           Navigator.pop(ctx);
-          if (alarma.activa &&
-              _avisarSiColisiona(hora, minuto, dias, excluirId: alarma.id)) {
+          if (_avisarSiColisiona(hora, minuto, dias, excluirId: alarma.id)) {
             return;
           }
           await _presenter.actualizarAlarmaCompleta(
@@ -384,10 +397,20 @@ class _PantallaAlarmasState extends State<PantallaAlarmas>
       backgroundColor: Colors.grey[50],
       appBar: AppBar(
         title: const Text('Mis Alarmas'),
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Colors.white,
-        elevation: 0,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.person_outline),
+            tooltip: 'Mi meta',
+            iconSize: 26,
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => const PantallaPerfil(),
+                ),
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.health_and_safety_outlined),
             tooltip: 'Diagnóstico',
@@ -505,6 +528,8 @@ class _PantallaAlarmasState extends State<PantallaAlarmas>
             ),
           ),
 
+          const ResumenProgreso(),
+
           // ── Advertencia No Molestar ──
           if (_modoNoMolestar)
             _bannerAdvertencia(
@@ -575,13 +600,13 @@ class _PantallaAlarmasState extends State<PantallaAlarmas>
                     ),
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 124),
                     itemCount: alarmas.length,
                     itemBuilder: (context, index) {
                       final alarma = alarmas[index];
                       return TweenAnimationBuilder<double>(
                         tween: Tween(begin: 0.0, end: 1.0),
-                        duration: Duration(milliseconds: 300 + (index * 100)),
+                        duration: Duration(milliseconds: 300 + min(index, 5) * 100),
                         curve: Curves.easeOutCubic,
                         builder: (context, value, child) {
                           return Transform.translate(
@@ -620,7 +645,7 @@ class _PantallaAlarmasState extends State<PantallaAlarmas>
       // no lo tape. En escritorio no hay banner, así que sin desplazamiento.
       floatingActionButton: Padding(
         padding: EdgeInsets.only(
-          bottom: (Platform.isAndroid || Platform.isIOS) ? 24 : 0,
+          bottom: (Platform.isAndroid || Platform.isIOS) ? 48 : 0,
         ),
         child: _animarFAB && alarmas.isEmpty
             ? _FABAnimado(onTap: _agregarAlarma)

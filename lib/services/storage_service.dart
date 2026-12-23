@@ -1,10 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/alarma.dart';
 import '../utils/constantes.dart';
+import 'log_service.dart';
 
 /// Servicio de persistencia para alarmas usando SharedPreferences.
 ///
@@ -19,8 +20,12 @@ class StorageService {
   Future<void> guardarAlarmas(List<Alarma> alarmas, int nextId) async {
     final prefs = await SharedPreferences.getInstance();
     final lista = alarmas.map((a) => jsonEncode(a.toJson())).toList();
-    await prefs.setStringList(claveAlarmas, lista);
-    await prefs.setInt(claveNextId, nextId);
+    final listaGuardada = await prefs.setStringList(claveAlarmas, lista);
+    final idGuardado = await prefs.setInt(claveNextId, nextId);
+    if (!listaGuardada || !idGuardado) {
+      unawaited(LogService.instancia.registrar(
+          '⚠ ERROR: el teléfono no guardó las alarmas'));
+    }
   }
 
   /// Carga todas las alarmas almacenadas y el siguiente ID disponible.
@@ -37,7 +42,9 @@ class StorageService {
         final datos = jsonDecode(entrada) as Map<String, dynamic>;
         alarmas.add(Alarma.fromJson(datos));
       } catch (e) {
-        debugPrint('StorageService: alarma corrupta ignorada: $e');
+        // Solo el tipo: el mensaje cita el contenido guardado.
+        unawaited(LogService.instancia.registrar(
+            '⚠ ERROR: alarma guardada corrupta ignorada (${e.runtimeType})'));
       }
     }
 
@@ -57,6 +64,17 @@ class StorageService {
   Future<int?> cargarUptime() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getInt(claveUltimoUptime);
+  }
+
+  /// Momento del último cierre de la app ya registrado, o null.
+  Future<int?> cargarUltimoCierre() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getInt(claveUltimoCierre);
+  }
+
+  Future<void> guardarUltimoCierre(int momentoMs) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(claveUltimoCierre, momentoMs);
   }
 
   /// Marca el aviso de Inicio automático como atendido.

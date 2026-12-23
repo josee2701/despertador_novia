@@ -9,8 +9,10 @@ import '../models/alarma.dart';
 import '../services/alarm_service.dart';
 import '../services/log_service.dart';
 import '../services/permission_service.dart';
+import '../services/progreso_service.dart';
 import '../services/recordatorio_service.dart';
 import '../services/storage_service.dart';
+import '../utils/cierres.dart';
 import '../utils/date_utils.dart';
 
 /// Interfaz que define cómo el Presenter notifica cambios a la View.
@@ -46,6 +48,7 @@ class AlarmasPresenter {
   final StorageService _storageService;
   final PermissionService _permissionService;
   final RecordatorioService _recordatorioService;
+  final ProgresoService _progresoService;
 
   List<Alarma> _alarmas = [];
   int _nextId = 1;
@@ -142,12 +145,14 @@ class AlarmasPresenter {
     StorageService? storageService,
     PermissionService? permissionService,
     RecordatorioService? recordatorioService,
+    ProgresoService? progresoService,
     void Function(String evento)? registro,
   })  : _view = view,
         _alarmService = alarmService ?? AlarmService(),
         _storageService = storageService ?? StorageService(),
         _permissionService = permissionService ?? PermissionService(),
         _recordatorioService = recordatorioService ?? RecordatorioService(),
+        _progresoService = progresoService ?? ProgresoService(),
         _registro = registro ??
             ((evento) => unawaited(LogService.instancia.registrar(evento)));
 
@@ -186,6 +191,7 @@ class AlarmasPresenter {
   /// hace `debugPrint` en su `catchError`, así que este es el único lugar que
   /// puede evitarlo.
   Future<void> iniciar() async {
+    final cronometro = Stopwatch()..start();
     _log('App abierta');
     // `init()` es lo más propenso a lanzar de todo el método (canal de
     // plataforma + DataStore). Va en su propio try: si falla, el resto —y
@@ -234,6 +240,7 @@ class AlarmasPresenter {
       // causa #1 de "no aparece la pantalla con el teléfono bloqueado" en Android 14+/MIUI.
       _view.onFullScreenIntentDenegado(!estado.fullScreenIntent);
       await _verificarAutostart();
+      await _registrarCierres();
     } catch (e) {
       _log('⚠ ERROR durante el arranque: $e — la app continúa con el reloj '
           'y la escucha de alarmas');
@@ -247,6 +254,21 @@ class AlarmasPresenter {
       _log('Resume diferido: se procesa ahora que iniciar() ha terminado');
       await onAppResumed();
     }
+    _log('Arranque completo en ${cronometro.elapsedMilliseconds} ms');
+  }
+
+  /// Anota, en orden, los cierres de la app que aún no estaban en el registro.
+  Future<void> _registrarCierres() async {
+    final visto = await _storageService.cargarUltimoCierre() ?? 0;
+    final nuevos = (await _permissionService.ultimosCierres())
+        .where((c) => c.momento > visto)
+        .toList()
+      ..sort((a, b) => a.momento.compareTo(b.momento));
+    if (nuevos.isEmpty) return;
+    for (final cierre in nuevos) {
+      _log(textoCierre(cierre));
+    }
+    await _storageService.guardarUltimoCierre(nuevos.last.momento);
   }
 
   /// Cancela las alarmas nativas que las versiones antiguas de la app crearon
@@ -989,6 +1011,8 @@ class AlarmasPresenter {
     if (nuevaHora != null && nuevoMinuto != null) {
       alarma.horaDelDia = nuevaHora;
       alarma.minutoDelDia = nuevoMinuto;
+      // Quien cambia la hora espera que suene, aunque estuviera apagada.
+      alarma.activa = true;
     }
 
     if (nuevaEtiqueta != null) {
@@ -1049,11 +1073,14 @@ class AlarmasPresenter {
       await _recordatorioService.cancelar(alarma.id);
       alarma.hora = DateTime.now().add(const Duration(minutes: 5));
       alarma.pospuesta = true;
+      // Tras el snooze vuelve a hacer falta confirmar que despertó.
+      alarma.confirmacionPendiente = false;
       await _alarmService.programar(alarma);
       await _guardarAlarmas();
       _alarmaSonando = null;
       _alertaEnPantalla = false;
       _log('Alarma #${alarma.id} pospuesta 5 min por el usuario');
+      await _anotarProgreso(_progresoService.posposicion);
       _view.onAlarmaActualizada();
     } finally {
       Future.delayed(const Duration(milliseconds: 500), () {
@@ -1080,19 +1107,34 @@ class AlarmasPresenter {
         await _alarmService.programar(alarma);
         // Programar recordatorio para el próximo disparo.
         await _recordatorioService.programar(alarma);
+        _log('Alarma #${alarma.id} reprogramada → '
+            '${alarma.hora.day}/${alarma.hora.month} '
+            '${formatearHoraAMPM(alarma.hora)}');
       } else {
         // Una sola vez: desactivar definitivamente.
         alarma.activa = false;
+        _log('Alarma #${alarma.id} queda desactivada (una sola vez)');
       }
 
       await _guardarAlarmas();
       _alarmaSonando = null;
       _alertaEnPantalla = false;
+      await _anotarProgreso(_progresoService.despertar);
       _view.onAlarmaActualizada();
     } finally {
       Future.delayed(const Duration(milliseconds: 500), () {
         _idsEnDetencion.remove(alarma.id);
       });
+    }
+  }
+
+  /// Anota en el progreso sin que un fallo afecte a la alarma, ya reprogramada.
+  Future<void> _anotarProgreso(Future<void> Function() anotar) async {
+    try {
+      await anotar().timeout(const Duration(seconds: 2));
+    } catch (e) {
+      // Solo el tipo: el mensaje puede citar los datos guardados (el nombre).
+      _log('⚠ ERROR al anotar el progreso: ${e.runtimeType}');
     }
   }
 

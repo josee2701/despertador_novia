@@ -1,5 +1,6 @@
 package com.soy.josec.bella_durmiente
 
+import android.app.ActivityManager
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
@@ -84,6 +85,14 @@ class MainActivity : FlutterActivity() {
                         }
                         result.success(abierto)
                     }
+                    // Por qué terminó el proceso las últimas veces (API 30+).
+                    "ultimosCierres" -> {
+                        try {
+                            result.success(ultimosCierres())
+                        } catch (e: Exception) {
+                            result.error("ultimosCierres", e.javaClass.simpleName, null)
+                        }
+                    }
                     // Milisegundos transcurridos desde el último arranque del
                     // dispositivo. Se compara entre sesiones: si baja, hubo un
                     // reinicio (posible pérdida de alarmas si el OEM no entregó
@@ -96,5 +105,26 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    // Al salir de la app, el widget muestra lo que se acaba de cambiar.
+    override fun onStop() {
+        super.onStop()
+        WidgetProgreso.refrescar(this)
+    }
+
+    private fun ultimosCierres(): List<Map<String, Any?>> {
+        if (Build.VERSION.SDK_INT < 30) return emptyList()
+        val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        // Solo el proceso de la app: los auxiliares de los anuncios son ruido.
+        return am.getHistoricalProcessExitReasons(packageName, 0, 0)
+            .filter { it.processName == packageName }.take(5).map {
+            mapOf(
+                "momento" to it.timestamp,
+                "motivo" to it.reason,
+                "estado" to it.status,
+                "descripcion" to it.description
+            )
+        }
     }
 }

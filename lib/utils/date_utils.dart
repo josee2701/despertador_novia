@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import 'constantes.dart';
+
 /// Calcula la próxima fecha de disparo para una alarma.
 ///
 /// [hora] y [minuto] definen la hora del día.
@@ -34,6 +36,10 @@ String formatearHoraAMPM(DateTime dt) {
   final periodo = dt.hour < 12 ? 'AM' : 'PM';
   return '$h:$m $periodo';
 }
+
+/// Ejemplo: "Mié 23/12".
+String fechaCorta(DateTime d) =>
+    '${nombresDias[d.weekday - 1]} ${d.day}/${d.month}';
 
 /// Devuelve la hora en formato 12h desglosada en partes: hora (1-12), minutos (0-59) y periodo ('AM'/'PM').
 ({int hora, int minuto, String periodo}) partesHora12h(DateTime dt) {
