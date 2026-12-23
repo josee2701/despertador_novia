@@ -60,7 +60,7 @@ class ProgresoService {
         await _guardarRegistros(consolidar(anterior, datos.registros, ahora));
       }
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(clavePerfil, jsonEncode(perfil.toJson()));
+      await _escribir(prefs, clavePerfil, jsonEncode(perfil.toJson()));
       cambios.value++;
     });
   }
@@ -102,9 +102,16 @@ class ProgresoService {
 
   Future<void> _guardarRegistros(List<RegistroDia> registros) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
+    await _escribir(
+      prefs,
       claveRegistros,
       jsonEncode(registros.map((r) => r.toJson()).toList()),
     );
+  }
+
+  Future<void> _escribir(SharedPreferences prefs, String clave, String v) async {
+    if (!await prefs.setString(clave, v)) {
+      throw StateError('El teléfono no guardó los datos');
+    }
   }
 }

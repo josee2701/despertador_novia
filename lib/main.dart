@@ -45,18 +45,24 @@ void _configurarCapturaDeErrores() {
     manejadorPrevio?.call(details); // Mantiene la consola roja en debug.
     final lib = details.library == null ? '' : ' [${details.library}]';
     unawaited(LogService.instancia.registrar(
-      '💥 ERROR$lib: ${details.exceptionAsString()}',
+      '💥 ERROR$lib: ${details.exceptionAsString()}${_traza(details.stack)}',
     ));
   };
 
   // Errores asíncronos no capturados (fuera del árbol de widgets).
   WidgetsBinding.instance.platformDispatcher.onError = (error, stack) {
     unawaited(
-      LogService.instancia.registrar('💥 ERROR no controlado: $error'),
+      LogService.instancia
+          .registrar('💥 ERROR no controlado: $error${_traza(stack)}'),
     );
     return false; // Deja que el sistema también lo procese.
   };
 }
+
+/// Primeras líneas de la traza, en una sola línea del registro.
+String _traza(StackTrace? traza) => traza == null
+    ? ''
+    : ' | ${traza.toString().trim().split('\n').take(6).join(' | ')}';
 
 /// Widget raíz de la aplicación.
 ///

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -66,7 +68,9 @@ class _PantallaDiagnosticoState extends State<PantallaDiagnostico>
     try {
       final info = await PackageInfo.fromPlatform();
       version = '${info.version}+${info.buildNumber}';
-    } catch (_) {
+    } catch (e) {
+      unawaited(LogService.instancia
+          .registrar('⚠ ERROR al leer la versión de la app: ${e.runtimeType}'));
       version = 'desconocida';
     }
     if (!mounted) return;

@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../screens/pantalla_progreso.dart';
+import '../services/log_service.dart';
 import '../services/progreso_service.dart';
 import '../utils/progreso.dart';
 
@@ -130,7 +133,9 @@ class _ResumenProgresoState extends State<ResumenProgreso>
         _cargado = true;
         _fallo = false;
       });
-    } catch (_) {
+    } catch (e) {
+      unawaited(LogService.instancia
+          .registrar('⚠ ERROR al cargar el resumen de progreso: ${e.runtimeType}'));
       if (!mounted) return;
       setState(() {
         _cargado = true;

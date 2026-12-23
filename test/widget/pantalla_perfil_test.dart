@@ -80,6 +80,10 @@ void main() {
   });
 
   testWidgets('guardar persiste, cierra, y al reabrir aparece', (t) async {
+    final registro = <String>[];
+    final original = debugPrint;
+    debugPrint = (m, {wrapWidth}) => registro.add(m ?? '');
+    addTearDown(() => debugPrint = original);
     guardado();
     await _abrir(t);
     await t.enterText(find.byType(TextField), '  Ana  ');
@@ -92,6 +96,10 @@ void main() {
     expect((p.metaHora, p.metaMinuto), (7, 0));
     expect(p.diasMeta, [1, 2, 3, 4, 5, 6]);
     expect(p.desde, DateTime(2026, 12, 21));
+    // Se restaura aquí: flutter_test lo exige antes de terminar el test.
+    debugPrint = original;
+    expect(registro.join(), contains('Meta guardada: 7:00 AM, 6 día(s)'));
+    expect(registro.join(), isNot(contains('Ana')));
 
     await _tocar(t, 'abrir');
     expect(find.text('Ana'), findsOneWidget);

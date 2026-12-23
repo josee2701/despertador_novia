@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../models/progreso.dart';
+import '../services/log_service.dart';
 import '../services/progreso_service.dart';
 import '../utils/constantes.dart';
 import '../utils/date_utils.dart';
@@ -63,7 +66,9 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
           ..clear()
           ..addAll(perfil.diasMeta);
       });
-    } catch (_) {
+    } catch (e) {
+      unawaited(LogService.instancia
+          .registrar('⚠ ERROR al leer el perfil: ${e.runtimeType}'));
       // Sin formulario: guardar uno vacío pisaría lo que ya hay.
       if (!mounted) return;
       setState(() {
@@ -103,6 +108,10 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
     );
     try {
       await _servicio.guardarPerfil(perfil);
+      // Sin el nombre: el registro se comparte.
+      unawaited(LogService.instancia.registrar(
+          'Meta guardada: ${formatearHoraAMPM(DateTime(0, 1, 1, perfil.metaHora, perfil.metaMinuto))}, '
+          '${perfil.diasMeta.length} día(s)'));
       if (!mounted) return;
       // Solo se cierra esta pantalla: encima puede haber una alarma sonando.
       final ruta = ModalRoute.of(context)!;
@@ -111,7 +120,9 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
       } else if (ruta.isActive) {
         Navigator.of(context).removeRoute(ruta);
       }
-    } catch (_) {
+    } catch (e) {
+      unawaited(LogService.instancia
+          .registrar('⚠ ERROR al guardar la meta: ${e.runtimeType}'));
       if (!mounted) return;
       setState(() => _guardando = false);
       avisarNoGuardado(context);

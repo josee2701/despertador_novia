@@ -190,6 +190,7 @@ class AlarmasPresenter {
   /// hace `debugPrint` en su `catchError`, así que este es el único lugar que
   /// puede evitarlo.
   Future<void> iniciar() async {
+    final cronometro = Stopwatch()..start();
     _log('App abierta');
     // `init()` es lo más propenso a lanzar de todo el método (canal de
     // plataforma + DataStore). Va en su propio try: si falla, el resto —y
@@ -251,6 +252,7 @@ class AlarmasPresenter {
       _log('Resume diferido: se procesa ahora que iniciar() ha terminado');
       await onAppResumed();
     }
+    _log('Arranque completo en ${cronometro.elapsedMilliseconds} ms');
   }
 
   /// Cancela las alarmas nativas que las versiones antiguas de la app crearon
@@ -1089,9 +1091,13 @@ class AlarmasPresenter {
         await _alarmService.programar(alarma);
         // Programar recordatorio para el próximo disparo.
         await _recordatorioService.programar(alarma);
+        _log('Alarma #${alarma.id} reprogramada → '
+            '${alarma.hora.day}/${alarma.hora.month} '
+            '${formatearHoraAMPM(alarma.hora)}');
       } else {
         // Una sola vez: desactivar definitivamente.
         alarma.activa = false;
+        _log('Alarma #${alarma.id} queda desactivada (una sola vez)');
       }
 
       await _guardarAlarmas();

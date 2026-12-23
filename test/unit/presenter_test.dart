@@ -501,6 +501,24 @@ void main() {
   // ── detenerAlarma — bug alarma fantasma ────────────────────────────────────
 
   group('detenerAlarma — prevención de alarma fantasma', () {
+    test('el registro dice cómo quedó la alarma y cuánto tardó el arranque',
+        () async {
+      await arrancar(alarmas: [
+        _alarmaSimple(id: 1, diasSemana: []),
+        _alarmaSimple(id: 2, hora: 8, diasSemana: [1, 2, 3, 4, 5]),
+      ]);
+      expect(eventosLog,
+          contains(matches(RegExp(r'^Arranque completo en \d+ ms$'))));
+
+      await presenter.detenerAlarma(presenter.alarmas.first);
+      await presenter.detenerAlarma(presenter.alarmas.last);
+
+      expect(eventosLog,
+          contains('Alarma #1 queda desactivada (una sola vez)'));
+      expect(eventosLog.any((l) => l.startsWith('Alarma #2 reprogramada → ')),
+          isTrue);
+    });
+
     test('alarma de una sola vez queda inactiva tras detener', () async {
       await arrancar(alarmas: [_alarmaSimple(id: 1, diasSemana: [])]);
 

@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../models/progreso.dart';
+import '../services/log_service.dart';
 import '../services/progreso_service.dart';
 import '../utils/constantes.dart';
 import '../utils/date_utils.dart';
@@ -60,7 +63,9 @@ class _PantallaProgresoState extends State<PantallaProgreso>
         _datos = datos;
         _error = false;
       });
-    } catch (_) {
+    } catch (e) {
+      unawaited(LogService.instancia
+          .registrar('⚠ ERROR al cargar el progreso: ${e.runtimeType}'));
       if (mounted) setState(() => _error = true);
     }
   }
@@ -86,7 +91,9 @@ class _PantallaProgresoState extends State<PantallaProgreso>
     try {
       await _servicio.despertar();
       await _cargar();
-    } catch (_) {
+    } catch (e) {
+      unawaited(LogService.instancia
+          .registrar('⚠ ERROR al anotar el despertar a mano: ${e.runtimeType}'));
       if (mounted) avisarNoGuardado(context);
     }
     if (mounted) setState(() => _anotando = false);

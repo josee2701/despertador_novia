@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -8,6 +10,7 @@ import '../presenters/alarmas_presenter.dart';
 import '../screens/pantalla_alarma_activa.dart';
 import '../screens/pantalla_diagnostico.dart';
 import '../screens/pantalla_perfil.dart';
+import '../services/log_service.dart';
 import '../services/app_open_ad_manager.dart';
 import '../widgets/banner_ad_widget.dart';
 import '../widgets/dialogo_alarma.dart';
@@ -50,7 +53,8 @@ class _PantallaAlarmasState extends State<PantallaAlarmas>
     WidgetsBinding.instance.addObserver(this);
     _presenter = AlarmasPresenter(view: this);
     _presenter.iniciar().catchError((Object e, StackTrace s) {
-      debugPrint('Error al iniciar presenter: $e');
+      unawaited(LogService.instancia
+          .registrar('⚠ ERROR al iniciar la pantalla principal: $e'));
     });
 
     // Anuncio de apertura: precarga uno (solo tiene efecto en móvil).
@@ -99,6 +103,7 @@ class _PantallaAlarmasState extends State<PantallaAlarmas>
       // Pausar el reloj en segundo plano para no gastar CPU en algo invisible.
       // No se pausa en inactive/hidden para evitar parpadeos en transiciones.
       _presenter.pausarTimer();
+      unawaited(LogService.instancia.registrar('App en segundo plano'));
       // Marca que la app estuvo en segundo plano: habilita el resume caliente
       // del anuncio (evita mostrarlo en arranque en frío / apertura por alarma).
       _appOpenAd.marcarEnPausa();
