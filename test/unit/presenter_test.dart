@@ -210,6 +210,7 @@ class FakePermissionService extends PermissionService {
 
 class FakeProgresoService extends ProgresoService {
   int despertares = 0;
+  int posposiciones = 0;
   bool lanza = false;
 
   /// Simula un guardado colgado que nunca termina.
@@ -225,6 +226,9 @@ class FakeProgresoService extends ProgresoService {
 
   @override
   Future<void> despertar() => _anotar(() => despertares++);
+
+  @override
+  Future<void> posposicion() => _anotar(() => posposiciones++);
 }
 
 class FakeView implements AlarmasView {
@@ -654,6 +658,25 @@ void main() {
       expect(alarm.programadas.map((a) => a.id), contains(1));
       expect(view.actualizadasCount, 1);
       expect(eventosLog.any((l) => l.contains('progreso')), isTrue);
+    });
+
+    test('posponerAlarma anota una posposición', () async {
+      await arrancar(alarmas: [_alarmaSimple(id: 1)]);
+
+      await presenter.posponerAlarma(presenter.alarmas.first);
+
+      expect(progreso.posposiciones, 1);
+    });
+
+    test('si el guardado falla, la alarma pospuesta queda programada', () async {
+      await arrancar(alarmas: [_alarmaSimple(id: 1)]);
+      alarm.programadas.clear();
+      progreso.lanza = true;
+
+      await presenter.posponerAlarma(presenter.alarmas.first);
+
+      expect(alarm.programadas.map((a) => a.id), contains(1));
+      expect(view.actualizadasCount, 1);
     });
 
     test('un guardado colgado no bloquea la vista', () async {

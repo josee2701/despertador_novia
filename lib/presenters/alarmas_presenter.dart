@@ -1062,6 +1062,7 @@ class AlarmasPresenter {
       _alarmaSonando = null;
       _alertaEnPantalla = false;
       _log('Alarma #${alarma.id} pospuesta 5 min por el usuario');
+      await _anotarProgreso(_progresoService.posposicion);
       _view.onAlarmaActualizada();
     } finally {
       Future.delayed(const Duration(milliseconds: 500), () {
